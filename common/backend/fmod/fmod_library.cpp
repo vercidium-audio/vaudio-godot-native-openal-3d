@@ -26,7 +26,7 @@ static const char *FMOD_LIBRARY_NAME = "libfmod.so";
 static const char *FMOD_LOGGING_LIBRARY_NAME = "libfmodL.so";
 #endif
 
-static va_dynamic_library library = nullptr;
+static va_dynamic_library fmod_library_handle = nullptr;
 
 // UTF-8, since a static godot::String can't be constructed before the extension is initialised
 static std::string loaded_from_utf8;
@@ -86,7 +86,7 @@ static bool resolve_functions(va_dynamic_library from, const String &loaded_from
 
 String FMODLibrary::load(const String &library_path_setting, String &out_error)
 {
-    if (library)
+    if (fmod_library_handle)
         return String::utf8(loaded_from_utf8.c_str());
 
     String loaded_from;
@@ -124,7 +124,7 @@ String FMODLibrary::load(const String &library_path_setting, String &out_error)
     if (!resolve_functions(found, loaded_from, out_error))
         return String();
 
-    library = found;
+    fmod_library_handle = found;
     loaded_from_utf8 = loaded_from.utf8().get_data();
     return loaded_from;
 }
