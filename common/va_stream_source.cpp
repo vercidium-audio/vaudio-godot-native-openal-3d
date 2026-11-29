@@ -1,4 +1,4 @@
-// AI-created
+// Human-reviewed
 
 #include "va_stream_source.h"
 
@@ -30,9 +30,10 @@ bool VAStreamSource::open_stream(int format, int frequency)
 {
     close_stream();
 
+    // TODO - < and > comparisons are opaque. Make proper vaPcmValidate() functions
     if (format < (int)VAPcmFormat::Mono8 || format > (int)VAPcmFormat::StereoFloat)
     {
-        VA_ERROR_NAMED(format, " isn't a VAPcmFormat");
+        VA_ERROR_NAMED(format, " is not a supported VAPcmFormat");
         return false;
     }
 
@@ -52,22 +53,29 @@ bool VAStreamSource::start_sound()
 {
     VAAudioBackend *manager = VAAudioBackend::get_singleton();
 
-    // The backend already logged the reason for failure
-    std::unique_ptr<VAStream> new_stream = manager ? manager->create_stream(stream_format, stream_frequency) : nullptr;
+    // TODO - what's the scenario here? Major failure if there's no backend at this point.
+    if (!manager)
+        return false;
+
+    std::unique_ptr<VAStream> new_stream = manager->create_stream(stream_format, stream_frequency);
 
     if (!new_stream)
+    {
+        // The backend already logged the reason for failure
         return false;
+    }
 
     VAVoice &voice = *new_stream->get_voice();
     voice.set_gain(get_gain());
     voice.set_pitch(get_pitch());
 
+    // Node-specific customisation (e.g. ambient vs relative has different setup)
     configure_voice(voice);
 
+    // Silence dry output if reverbOnly is enabled
     update_dry_output();
-    apply_filters(voice);
 
-    // The stream's voice starts playing as soon as it's created. The is_ready_to_play() check happens below in push_audio_data()
+    apply_filters(voice);
     apply_paused(voice);
 
     stream = new_stream.get();
@@ -100,7 +108,7 @@ void VAStreamSource::clear_voices()
 
 void VAStreamSource::seek(float time)
 {
-    VA_WARN_NAMED("A VAStreamSource can't seek, as it only plays the audio pushed to it");
+    VA_WARN_NAMED("A VAStreamSource can't seek, it only plays the audio streamed to it");
 }
 
 void VAStreamSource::apply_bounds_rules()
@@ -108,6 +116,7 @@ void VAStreamSource::apply_bounds_rules()
     if (!stream_open)
         return;
 
+    // Stop playback when moving out of bounds
     if (is_silenced_by_bounds())
     {
         if (!stream)
@@ -121,7 +130,7 @@ void VAStreamSource::apply_bounds_rules()
     if (!stopped_by_bounds)
         return;
 
-    // Audio queued before it left would play late, so the new sound starts from the next push
+    // Resume playback
     stopped_by_bounds = false;
 
     if (!start_sound())
@@ -144,11 +153,11 @@ void VAStreamSource::push_audio_data(const uint8_t *data, int num_bytes)
         return;
     }
 
-    // Nothing plays it while the bounds have stopped it, and audio queued while paused would play late
+    // Ignore all data received while outside the world bounds or paused
     if (num_bytes == 0 || stopped_by_bounds || get_stream_paused() || !stream)
         return;
 
-    // Ignore data that arrives before raytracing completed, so the stream never plays unmuffled or without reverb
+    // Ignore data that arrives before raytracing completed
     if (!stream_ready)
     {
         if (!is_ready_to_play())
@@ -178,6 +187,7 @@ void VAStreamSource::stop()
 
 void VAStreamSource::_validate_property(PropertyInfo &p_property) const
 {
+    // Hide irrelevant properties
     static const StringName hidden_properties[] = {
         "streams",
         "looping",
@@ -201,14 +211,16 @@ void VAStreamSource::_process(double delta)
 {
     VARaytracedSource::_process(delta);
 
-    // VAPlayer::_process drops a finished voice, which would take the stream with it
+    // TODO - what does this code do? Check if any streams are still associated with this node?
+    // VAPlayer::_process can drop a finished voice, which would take the stream with it
     if (stream && std::none_of(voices.begin(), voices.end(), [this](const VAPlayerVoice &voice) { return voice.stream.get() == stream; }))
         stream = nullptr;
 
     process_raytracing(delta);
     apply_bounds_rules();
 
-    // Also set stream_ready here in case nothing is pushed this frame. A raytrace_once emitter removes itself from the world later this frame, after which is_ready_to_play() is false and push_audio_data() would drop everything
+    // TODO - prevent raytraceOnce for stream sources? It's implied stream sources will play continuously for a long time
+    // Set stream_ready here in case no audio was pushed this frame. A raytrace_once emitter removes itself from the world later this frame, after which is_ready_to_play() is false and push_audio_data() would drop everything
     if (stream_open && !stream_ready && is_ready_to_play())
     {
         stream_ready = true;

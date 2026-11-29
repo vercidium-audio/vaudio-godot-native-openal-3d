@@ -30,7 +30,7 @@ Windows (x64 and ARM64), Linux (x64 and ARM64) and macOS (universal: Apple Silic
 
 On Windows, run `build.bat` (builds x86_64 and arm64). On Linux/macOS, run `build-unix.sh` (auto-detects the host - Linux builds an x86_64 or arm64 `.so` for the host, macOS builds a universal `.dylib`).
 
-The build expects the Vercidium Audio SDK in `thirdparty/vaudio/lib/{folder}` and OpenAL Soft in `thirdparty/openal/lib/{folder}`, where `{folder}` is the SDK's platform folder name (`windows`, `windows-arm64`, `linux`, `linux-arm64` or `mac`). The output goes into `addons/vaudio-godot-native-openal-3d/bin/{folder}`, along with copies of `vaudionative` and OpenAL Soft.
+The build expects the Vercidium Audio SDK in `thirdparty/vaudio/lib/{folder}` and OpenAL Soft in `thirdparty/openal/lib/{folder}`, where `{folder}` is the SDK's platform folder name (`windows`, `windows-arm64`, `linux`, `linux-arm64` or `mac`). The output goes into `addons/vaudio-godot-native-openal-3d/bin/{folder}`, along with copies of `vaudionative` and OpenAL Soft. To use the dev SDK's debug window, also copy the files from the SDK's `3d/debug-window/{folder}` folder into `thirdparty/vaudio/lib/{folder}`, and the build copies them into `bin/{folder}` too.
 
 To automatically copy the plugin to your game, add your game's path to `.env`, e.g. `VAUDIO_RELEASE_DIR=your-godot-game\addons\vaudio-godot-native-openal-3d`
 
