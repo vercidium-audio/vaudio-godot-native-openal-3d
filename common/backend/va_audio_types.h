@@ -30,6 +30,29 @@ enum class VAPcmFormat
     StereoFloat,
 };
 
+// True if format is one of VAPcmFormat's values, e.g. an int passed in from a script
+inline bool va_pcm_is_valid(int format)
+{
+    switch ((VAPcmFormat)format)
+    {
+        case VAPcmFormat::Mono8:
+        case VAPcmFormat::Mono16:
+        case VAPcmFormat::Stereo8:
+        case VAPcmFormat::Stereo16:
+        case VAPcmFormat::MonoFloat:
+        case VAPcmFormat::StereoFloat:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// True for the 8 and 16-bit integer formats
+inline bool va_pcm_is_integer(VAPcmFormat format)
+{
+    return format != VAPcmFormat::MonoFloat && format != VAPcmFormat::StereoFloat;
+}
+
 inline int va_pcm_channels(VAPcmFormat format)
 {
     return format == VAPcmFormat::Mono8 || format == VAPcmFormat::Mono16 || format == VAPcmFormat::MonoFloat ? 1 : 2;

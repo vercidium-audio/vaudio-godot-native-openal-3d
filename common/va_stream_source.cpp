@@ -30,8 +30,7 @@ bool VAStreamSource::open_stream(int format, int frequency)
 {
     close_stream();
 
-    // TODO - < and > comparisons are opaque. Make proper vaPcmValidate() functions
-    if (format < (int)VAPcmFormat::Mono8 || format > (int)VAPcmFormat::StereoFloat)
+    if (!va_pcm_is_valid(format))
     {
         VA_ERROR_NAMED(format, " is not a supported VAPcmFormat");
         return false;
@@ -53,9 +52,12 @@ bool VAStreamSource::start_sound()
 {
     VAAudioBackend *manager = VAAudioBackend::get_singleton();
 
-    // TODO - what's the scenario here? Major failure if there's no backend at this point.
+    // The singleton is created when the extension loads, before any node can exist, so this would be a plugin bug
     if (!manager)
+    {
+        VA_ERROR_NAMED("Failed to open the stream, as the vaudio audio backend doesn't exist");
         return false;
+    }
 
     std::unique_ptr<VAStream> new_stream = manager->create_stream(stream_format, stream_frequency);
 
@@ -211,16 +213,14 @@ void VAStreamSource::_process(double delta)
 {
     VARaytracedSource::_process(delta);
 
-    // TODO - what does this code do? Check if any streams are still associated with this node?
-    // VAPlayer::_process can drop a finished voice, which would take the stream with it
+    // stream is a raw pointer into voices. Stream voices never run out of audio, so they only finish when the backend loses them (e.g. the output device was unplugged), and then VAPlayer::_process frees them, so forget the dangling pointer
     if (stream && std::none_of(voices.begin(), voices.end(), [this](const VAPlayerVoice &voice) { return voice.stream.get() == stream; }))
         stream = nullptr;
 
     process_raytracing(delta);
     apply_bounds_rules();
 
-    // TODO - prevent raytraceOnce for stream sources? It's implied stream sources will play continuously for a long time
-    // Set stream_ready here in case no audio was pushed this frame. A raytrace_once emitter removes itself from the world later this frame, after which is_ready_to_play() is false and push_audio_data() would drop everything
+    // raytrace_once is still allowed, since a stream that doesn't move (e.g. a radio) can keep its first results. Set stream_ready here in case no audio was pushed this frame. A raytrace_once emitter removes itself from the world later this frame, after which is_ready_to_play() is false and push_audio_data() would drop everything
     if (stream_open && !stream_ready && is_ready_to_play())
     {
         stream_ready = true;

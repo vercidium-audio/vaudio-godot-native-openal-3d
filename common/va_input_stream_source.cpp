@@ -60,7 +60,7 @@ void VAInputStreamSource::_bind_methods()
 // peak_amplitude() only reads 8 and 16-bit PCM, matching the format dropdown
 static bool is_supported_format(int format)
 {
-    return format >= (int)VAPcmFormat::Mono8 && format <= (int)VAPcmFormat::Stereo16;
+    return va_pcm_is_valid(format) && va_pcm_is_integer((VAPcmFormat)format);
 }
 
 // Uses PROPERTY_HINT_ENUM rather than PROPERTY_HINT_ENUM_SUGGESTION since Godot's editor unconditionally injects a blank entry into the latter for Variant::STRING, with no way to suppress it.
