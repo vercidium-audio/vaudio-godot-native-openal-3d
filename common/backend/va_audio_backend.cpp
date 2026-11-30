@@ -9,13 +9,44 @@
 #include "va_audio_backend_registry.h"
 #include "va_device_name.h"
 
+#include <algorithm>
+#include <mutex>
+#include <vector>
+
 using namespace godot;
 
 static VAAudioBackend *singleton = nullptr;
 
+// Recursive, so a listener can add or remove listeners from inside a callback. Nodes can be constructed on a loader thread
+static std::recursive_mutex device_listeners_mutex;
+static std::vector<VADeviceListener *> device_listeners;
+
 VAAudioBackend *VAAudioBackend::get_singleton()
 {
     return singleton;
+}
+
+void VAAudioBackend::add_device_listener(VADeviceListener *listener)
+{
+    std::lock_guard<std::recursive_mutex> lock(device_listeners_mutex);
+    device_listeners.push_back(listener);
+}
+
+void VAAudioBackend::remove_device_listener(VADeviceListener *listener)
+{
+    std::lock_guard<std::recursive_mutex> lock(device_listeners_mutex);
+    device_listeners.erase(std::remove(device_listeners.begin(), device_listeners.end(), listener), device_listeners.end());
+}
+
+void VAAudioBackend::notify_device_listeners(void (VADeviceListener::*callback)())
+{
+    std::lock_guard<std::recursive_mutex> lock(device_listeners_mutex);
+
+    // A copy, since a callback may add or remove listeners
+    std::vector<VADeviceListener *> listeners = device_listeners;
+
+    for (VADeviceListener *listener : listeners)
+        (listener->*callback)();
 }
 
 VAAudioBackend::VAAudioBackend()
@@ -42,6 +73,7 @@ void VAAudioBackend::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_available_devices"), &VAAudioBackend::get_available_devices);
     ClassDB::bind_method(D_METHOD("get_available_capture_devices"), &VAAudioBackend::get_available_capture_devices);
     ClassDB::bind_method(D_METHOD("set_output_device", "device_name"), &VAAudioBackend::set_output_device);
+    ClassDB::bind_method(D_METHOD("recreate_device"), &VAAudioBackend::recreate_device);
 
     ClassDB::bind_method(D_METHOD("get_available_hrtfs"), &VAAudioBackend::get_available_hrtfs);
     ClassDB::bind_method(D_METHOD("set_hrtf", "name"), &VAAudioBackend::set_hrtf);
@@ -78,7 +110,24 @@ void VAAudioBackend::_bind_methods()
 bool VAAudioBackend::initialize()
 {
     if (!backend)
+    {
         backend = VAAudioBackendRegistry::create_selected();
+
+        if (backend)
+        {
+            backend->on_device_destroying = []()
+            {
+                notify_device_listeners(&VADeviceListener::release_voices);
+                notify_device_listeners(&VADeviceListener::release_effects);
+            };
+
+            backend->on_device_recreated = []()
+            {
+                notify_device_listeners(&VADeviceListener::recreate_effects);
+                notify_device_listeners(&VADeviceListener::recreate_voices);
+            };
+        }
+    }
 
     return backend && backend->initialise();
 }
@@ -192,6 +241,11 @@ const PackedStringArray &VAAudioBackend::get_cached_capture_devices()
 bool VAAudioBackend::set_output_device(const String &device_name)
 {
     return backend && backend->set_output_device(device_name);
+}
+
+bool VAAudioBackend::recreate_device()
+{
+    return backend && backend->recreate_device();
 }
 
 PackedStringArray VAAudioBackend::get_available_hrtfs()

@@ -108,6 +108,12 @@ public:
     // Switches to the named output device, or the system default when empty
     virtual bool set_output_device(const godot::String &name) = 0;
 
+    // Fully destroys and reopens the output device, invalidating every voice, sound and reverb effect. Returns false if the backend doesn't support it or it failed
+    virtual bool recreate_device()
+    {
+        return false;
+    }
+
     virtual godot::PackedStringArray get_capture_devices() = 0;
 
     // Refreshes the dropdowns of this backend's own project settings. Called in the editor

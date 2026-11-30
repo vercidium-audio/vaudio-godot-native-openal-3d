@@ -8,6 +8,8 @@
 
 using namespace godot;
 
+class OpenALBackend;
+
 // The length of an AL buffer in seconds, or 0 if there isn't one
 float al_buffer_length(ALuint buffer);
 
@@ -18,6 +20,13 @@ private:
     ALuint handle = 0;
     ALuint buffer = 0;
     bool looping = false;
+
+    // The backend, or nullptr if there's no source or OpenAL isn't running
+    OpenALBackend *backend() const;
+
+    void set_int(ALenum param, ALint value);
+    void set_float(ALenum param, ALfloat value);
+    void set_vector(ALenum param, const Vector3 &value);
 
 public:
     ALSourceHandle() = default;

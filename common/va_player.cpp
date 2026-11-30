@@ -83,10 +83,13 @@ void VAPlayer::_bind_methods()
 
 VAPlayer::VAPlayer()
 {
+    VAAudioBackend::add_device_listener(this);
 }
 
 VAPlayer::~VAPlayer()
 {
+    VAAudioBackend::remove_device_listener(this);
+
     // A decode task holds a raw pointer to this node via userdata - must not let it run after this node is destroyed.
     if (decode_task_id != WorkerThreadPool::INVALID_TASK_ID)
         WorkerThreadPool::get_singleton()->wait_for_task_completion(decode_task_id);
@@ -150,6 +153,29 @@ void VAPlayer::configure_listener_relative_voice(VAVoice &voice)
 void VAPlayer::clear_voices()
 {
     voices.clear();
+}
+
+void VAPlayer::release_voices()
+{
+    // Checked before the voices go. A paused one comes back paused, since start_playing applies stream_paused
+    restart_after_recreate = looping && has_sound();
+
+    // Voices go before the sounds they play
+    clear_voices();
+    decoded_sounds.clear();
+    decoded_streams.clear();
+}
+
+void VAPlayer::recreate_voices()
+{
+    // A play() still waiting on a decode would otherwise start with only the streams decoded after the recreation
+    bool restart = restart_after_recreate || play_requested;
+    float start_time = play_requested ? requested_start_time : 0.0f;
+    restart_after_recreate = false;
+
+    // Decodes and uploads the streams again
+    if (restart)
+        play(start_time);
 }
 
 void VAPlayer::decode_stream_task(void *userdata)

@@ -14,6 +14,12 @@ ALSourceHandle::~ALSourceHandle()
     destroy();
 }
 
+OpenALBackend *ALSourceHandle::backend() const
+{
+    OpenALBackend *manager = OpenALBackend::get_singleton();
+    return handle != 0 && manager && manager->is_initialised() ? manager : nullptr;
+}
+
 bool ALSourceHandle::create()
 {
     OpenALBackend *manager = OpenALBackend::get_initialized_singleton("play sound");
@@ -50,43 +56,60 @@ bool ALSourceHandle::create()
 
 void ALSourceHandle::destroy()
 {
-    // Never created (create() failed) or already destroyed - the destructor always calls this, so it's expected
-    if (handle == 0)
-        return;
-
-    OpenALBackend *manager = OpenALBackend::get_singleton();
-
-    // No manager means OpenAL already shut down (plugin unloading, or a failed device switch), which destroyed every source along with its context
-    if (manager && manager->is_initialised())
+    // No manager means OpenAL already shut down, which destroyed every source along with its context
+    if (OpenALBackend *manager = backend())
         manager->delete_source(handle);
 
     handle = 0;
 }
 
+void ALSourceHandle::set_int(ALenum param, ALint value)
+{
+    if (OpenALBackend *manager = backend())
+        manager->al_sourcei()(handle, param, value);
+}
+
+void ALSourceHandle::set_float(ALenum param, ALfloat value)
+{
+    if (OpenALBackend *manager = backend())
+        manager->al_sourcef()(handle, param, value);
+}
+
+void ALSourceHandle::set_vector(ALenum param, const Vector3 &value)
+{
+    ALfloat values[3] = {value.x, value.y, value.z};
+
+    if (OpenALBackend *manager = backend())
+        manager->al_sourcefv()(handle, param, values);
+}
+
 void ALSourceHandle::set_buffer(ALuint buffer_handle)
 {
     buffer = buffer_handle;
-    OpenALBackend::get_singleton()->al_sourcei()(handle, AL_BUFFER, (ALint)buffer_handle);
+    set_int(AL_BUFFER, (ALint)buffer_handle);
 }
 
 void ALSourceHandle::play()
 {
-    OpenALBackend::get_singleton()->al_source_play()(handle);
+    if (OpenALBackend *manager = backend())
+        manager->al_source_play()(handle);
 }
 
 void ALSourceHandle::stop()
 {
-    OpenALBackend::get_singleton()->al_source_stop()(handle);
+    if (OpenALBackend *manager = backend())
+        manager->al_source_stop()(handle);
 }
 
 void ALSourceHandle::pause()
 {
-    OpenALBackend::get_singleton()->al_source_pause()(handle);
+    if (OpenALBackend *manager = backend())
+        manager->al_source_pause()(handle);
 }
 
 ALint ALSourceHandle::get_state() const
 {
-    OpenALBackend *manager = OpenALBackend::get_singleton();
+    OpenALBackend *manager = backend();
 
     if (!manager)
         return 0;
@@ -98,13 +121,18 @@ ALint ALSourceHandle::get_state() const
 
 void ALSourceHandle::set_seconds_offset(float seconds)
 {
-    OpenALBackend::get_singleton()->al_sourcef()(handle, AL_SEC_OFFSET, seconds);
+    set_float(AL_SEC_OFFSET, seconds);
 }
 
 float ALSourceHandle::get_seconds_offset() const
 {
+    OpenALBackend *manager = backend();
+
+    if (!manager)
+        return 0;
+
     ALfloat seconds = 0;
-    OpenALBackend::get_singleton()->al_get_sourcef()(handle, AL_SEC_OFFSET, &seconds);
+    manager->al_get_sourcef()(handle, AL_SEC_OFFSET, &seconds);
     return seconds;
 }
 
@@ -136,13 +164,13 @@ float al_buffer_length(ALuint buffer)
 
 bool ALSourceHandle::is_finished() const
 {
-    OpenALBackend *manager = OpenALBackend::get_singleton();
+    OpenALBackend *manager = backend();
 
     // OpenAL shut down (e.g. a failed device switch), which destroyed this source
     if (!manager)
         return true;
 
-    // 0 isn't a valid AL_SOURCE_STATE, and alGetSourcei leaves it untouched if it fails (e.g. the source was invalidated by a device switch)
+    // 0 isn't a valid AL_SOURCE_STATE, and alGetSourcei leaves it untouched if it fails
     ALint state = 0;
     manager->al_get_sourcei()(handle, AL_SOURCE_STATE, &state);
 
@@ -158,63 +186,62 @@ bool ALSourceHandle::is_finished() const
 
 void ALSourceHandle::set_gain(float gain)
 {
-    OpenALBackend::get_singleton()->al_sourcef()(handle, AL_GAIN, gain);
+    set_float(AL_GAIN, gain);
 }
 
 void ALSourceHandle::set_pitch(float pitch)
 {
-    OpenALBackend::get_singleton()->al_sourcef()(handle, AL_PITCH, pitch);
+    set_float(AL_PITCH, pitch);
 }
 
 void ALSourceHandle::set_looping(bool value)
 {
     looping = value;
-    OpenALBackend::get_singleton()->al_sourcei()(handle, AL_LOOPING, value ? 1 : 0);
+    set_int(AL_LOOPING, value ? 1 : 0);
 }
 
 void ALSourceHandle::set_relative(bool value)
 {
-    OpenALBackend::get_singleton()->al_sourcei()(handle, AL_SOURCE_RELATIVE, value ? 1 : 0);
+    set_int(AL_SOURCE_RELATIVE, value ? 1 : 0);
 }
 
 void ALSourceHandle::set_max_distance(float value)
 {
-    OpenALBackend::get_singleton()->al_sourcef()(handle, AL_MAX_DISTANCE, value);
+    set_float(AL_MAX_DISTANCE, value);
 }
 
 void ALSourceHandle::set_reference_distance(float value)
 {
-    OpenALBackend::get_singleton()->al_sourcef()(handle, AL_REFERENCE_DISTANCE, value);
+    set_float(AL_REFERENCE_DISTANCE, value);
 }
 
 void ALSourceHandle::set_rolloff_factor(float value)
 {
-    OpenALBackend::get_singleton()->al_sourcef()(handle, AL_ROLLOFF_FACTOR, value);
+    set_float(AL_ROLLOFF_FACTOR, value);
 }
 
 void ALSourceHandle::set_position(const Vector3 &position)
 {
-    ALfloat values[3] = {position.x, position.y, position.z};
-    OpenALBackend::get_singleton()->al_sourcefv()(handle, AL_POSITION, values);
+    set_vector(AL_POSITION, position);
 }
 
 void ALSourceHandle::set_velocity(const Vector3 &velocity)
 {
-    ALfloat values[3] = {velocity.x, velocity.y, velocity.z};
-    OpenALBackend::get_singleton()->al_sourcefv()(handle, AL_VELOCITY, values);
+    set_vector(AL_VELOCITY, velocity);
 }
 
 void ALSourceHandle::set_spatialized(bool value)
 {
-    OpenALBackend::get_singleton()->al_sourcei()(handle, AL_SOURCE_SPATIALIZE_SOFT, value ? AL_TRUE : AL_FALSE);
+    set_int(AL_SOURCE_SPATIALIZE_SOFT, value ? AL_TRUE : AL_FALSE);
 }
 
 void ALSourceHandle::set_direct_filter(ALuint filter_handle)
 {
-    OpenALBackend::get_singleton()->al_sourcei()(handle, AL_DIRECT_FILTER, (ALint)filter_handle);
+    set_int(AL_DIRECT_FILTER, (ALint)filter_handle);
 }
 
 void ALSourceHandle::set_reverb_send(ALuint effect_slot_handle, ALuint reverb_filter_handle)
 {
-    OpenALBackend::get_singleton()->al_source3i()(handle, AL_AUXILIARY_SEND_FILTER, (ALint)effect_slot_handle, 0, (ALint)reverb_filter_handle);
+    if (OpenALBackend *manager = backend())
+        manager->al_source3i()(handle, AL_AUXILIARY_SEND_FILTER, (ALint)effect_slot_handle, 0, (ALint)reverb_filter_handle);
 }

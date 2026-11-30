@@ -41,6 +41,9 @@ protected:
 
     void clear_voices() override;
 
+    // Reopens the stream on the new device, whether or not it loops. Audio pushed before the recreation is lost
+    void recreate_voices() override;
+
 public:
     VAStreamSource();
     ~VAStreamSource();

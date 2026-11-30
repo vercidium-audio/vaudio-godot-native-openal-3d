@@ -106,6 +106,16 @@ public:
     }
 
     void set_params(const VAEAXReverb &eax, float gain, const godot::Vector3 &reflections_pan, const godot::Vector3 &late_reverb_pan) override;
+
+    void release() override
+    {
+        effect.destroy();
+    }
+
+    void recreate() override
+    {
+        effect.create();
+    }
 };
 
 class OpenALCaptureDevice : public VACaptureDevice

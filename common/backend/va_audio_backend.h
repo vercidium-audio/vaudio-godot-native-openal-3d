@@ -14,6 +14,29 @@
 
 using namespace godot;
 
+// Implemented by nodes that own backend objects. When the device is fully recreated (or shut down), every voice, sound and reverb effect becomes invalid, so owners release them while the old device still exists and rebuild them once the new one is open. Voices are released before effects, since an effect can't be deleted while a voice still sends to it, and effects come back before voices restart
+class VADeviceListener
+{
+public:
+    virtual ~VADeviceListener() = default;
+
+    virtual void release_voices()
+    {
+    }
+
+    virtual void release_effects()
+    {
+    }
+
+    virtual void recreate_effects()
+    {
+    }
+
+    virtual void recreate_voices()
+    {
+    }
+};
+
 // Engine singleton over the audio backend selected by audio/vaudio/backend, reachable from GDScript as VAAudioBackend. Nodes go through this rather than a backend type. Same name as the C# plugin's VAAudioBackend
 class VAAudioBackend : public Object
 {
@@ -27,6 +50,9 @@ private:
     // See get_cached_capture_devices()
     PackedStringArray cached_capture_devices;
     bool capture_devices_cached = false;
+
+    // Calls callback on every listener
+    static void notify_device_listeners(void (VADeviceListener::*callback)());
 
 protected:
     static void _bind_methods();
@@ -45,6 +71,10 @@ public:
 
     // Called once per frame by every VAWorld
     void update();
+
+    // Static, since nodes register in their constructor and unregister in their destructor, which can run before the singleton exists or after it's gone
+    static void add_device_listener(VADeviceListener *listener);
+    static void remove_device_listener(VADeviceListener *listener);
 
     // nullptr if no backend is compiled in
     VAAudioBackendBase *get_backend() const
@@ -89,6 +119,9 @@ public:
     }
 
     bool set_output_device(const String &device_name);
+
+    // Fully recreates the output device, like a device switch without in-place reopen support. For tests
+    bool recreate_device();
 
     PackedStringArray get_available_hrtfs();
     bool set_hrtf(const String &name);

@@ -50,7 +50,13 @@
 			<return type="bool" />
 			<param index="0" name="device_name" type="String" />
 			<description>
-				Switches the playback device at runtime, keeping the current sample rate, HRTF, and max reverb sends settings. OpenAL moves playing sounds to the new device when OpenAL Soft supports it, otherwise it recreates the device, which stops them. Pass an empty string to use the driver's default device. Returns [code]false[/code] on failure.
+				Switches the playback device at runtime, keeping the current sample rate, HRTF, and max reverb sends settings. OpenAL moves playing sounds to the new device when OpenAL Soft supports it, otherwise it recreates the device, which restarts looping sounds and open streams but stops every other sound. Pass an empty string to use the driver's default device. Returns [code]false[/code] on failure.
+			</description>
+		</method>
+		<method name="recreate_device">
+			<return type="bool" />
+			<description>
+				Closes and reopens the output device, which restarts looping sounds and open streams but stops every other sound. Mainly for testing the fallback [method set_output_device] uses when the device can't be switched in place. Returns [code]false[/code] if the backend doesn't support it or the device failed to reopen.
 			</description>
 		</method>
 		<method name="get_available_hrtfs">

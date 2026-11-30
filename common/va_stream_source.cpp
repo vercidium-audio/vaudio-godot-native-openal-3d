@@ -108,6 +108,13 @@ void VAStreamSource::clear_voices()
     VAPlayer::clear_voices();
 }
 
+void VAStreamSource::recreate_voices()
+{
+    // A stream silenced by the bounds is restarted by apply_bounds_rules once it's back inside
+    if (stream_open && !stopped_by_bounds && !start_sound())
+        VA_WARN_NAMED("The stream failed to create its sound after the audio device was recreated");
+}
+
 void VAStreamSource::seek(float time)
 {
     VA_WARN_NAMED("A VAStreamSource can't seek, it only plays the audio streamed to it");

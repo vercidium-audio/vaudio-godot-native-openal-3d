@@ -21,6 +21,8 @@ static constexpr int FirstCustomMaterialId = 1000;
 
 VAWorld::~VAWorld()
 {
+    VAAudioBackend::remove_device_listener(this);
+
     if (world)
     {
         // Will block the main thread if the user hasn't set pendingShutdown=true first.
@@ -38,6 +40,24 @@ VAWorld::~VAWorld()
         // vaWorldDestroy unlinked the emitters still waiting on a reverb tail, so they can be freed now
         VAEmitter::destroy_orphaned_handles(this);
     }
+}
+
+void VAWorld::release_effects()
+{
+    if (listener_reverb_effect)
+        listener_reverb_effect->release();
+
+    for (GroupedReverbEffect &grouped : grouped_reverb_effects)
+        grouped.effect->release();
+}
+
+void VAWorld::recreate_effects()
+{
+    if (listener_reverb_effect)
+        listener_reverb_effect->recreate();
+
+    for (GroupedReverbEffect &grouped : grouped_reverb_effects)
+        grouped.effect->recreate();
 }
 
 bool VAWorld::register_custom_material(va_godot::VACustomMaterial *material)

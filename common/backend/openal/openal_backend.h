@@ -116,9 +116,6 @@ private:
     void unload_library();
     void close_device();
 
-    // close_device() + open_device_and_context(), which invalidates every AL object, so it's surrounded by the device destroyed/recreated callbacks
-    bool recreate_device();
-
     // Writes the zero-terminated ALC attribute list shared by context creation, device reopen and device reset. Needs at least 13 entries.
     void build_attributes(ALCint *attributes);
 
@@ -179,6 +176,10 @@ public:
 
     PackedStringArray get_output_devices() override;
     bool set_output_device(const String &name) override;
+
+    // close_device() + open_device_and_context(), which invalidates every AL object, so it's surrounded by the device destroyed/recreated callbacks
+    bool recreate_device() override;
+
     PackedStringArray get_capture_devices() override;
     void refresh_setting_hints() override;
 

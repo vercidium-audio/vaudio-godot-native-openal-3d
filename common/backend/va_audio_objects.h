@@ -97,6 +97,15 @@ public:
 
     // Applies the raytraced reverb. gain is the effect's output volume, and the pans point where the reflections and late reverb come from, relative to the listener
     virtual void set_params(const VAEAXReverb &eax, float gain, const godot::Vector3 &reflections_pan, const godot::Vector3 &late_reverb_pan) = 0;
+
+    // Frees the backend's effect before its device is destroyed, then recreates it (silent until the next set_params) on the new device. In place, since voices and emitters hold pointers to this object
+    virtual void release()
+    {
+    }
+
+    virtual void recreate()
+    {
+    }
 };
 
 // A microphone or other input device. Deleting it closes the device
