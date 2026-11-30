@@ -31,7 +31,7 @@ func run() -> void:
 	check(await wait_playing(stream), "stream isn't playing before recreating the device")
 
 	var errors_before := VA.backend_error_count(root.world)
-	check(VAAudioBackend.recreate_device(), "recreate_device() failed")
+	check(VA.recreate_device(root.world), "recreate_device() failed")
 
 	check(not VA.is_playing(one_shot), "non-looping source is still playing after recreating the device")
 	check(VA.is_stream_open(stream), "stream was closed by recreating the device")

@@ -180,6 +180,10 @@ static func active_hrtf(_world: Node) -> String:
 static func set_hrtf_enabled(_world: Node, value: bool) -> bool:
 	return VAAudioBackend.set_hrtf_enabled(value)
 
+# Fully recreates the output device, like a device switch that can't reopen in place. The world is unused, but the C# adapter needs it to reach VAAudioBackend
+static func recreate_device(_world: Node) -> bool:
+	return VAAudioBackend.recreate_device()
+
 # How many errors the audio backend has logged since the game started. The world is unused, but the C# adapter needs it to reach VAAudioBackend
 static func backend_error_count(_world: Node) -> int:
 	return VAAudioBackend.get_error_count()
