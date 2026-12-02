@@ -266,11 +266,14 @@ void VAWorld::on_reverb_updated()
         GroupedReverbEffect &grouped = grouped_reverb_effects[i];
 
         // A grouped zone the listener hasn't raytraced yet keeps its last gain and pan - vaEAXReverbGetRelative* return NULL for "no entry yet"
-        float *relative_gain = vaEAXReverbGetRelativeGain(grouped_eax[i], listener->get_handle());
+        float gainLF = 0.0f;
+        float gainHF = 0.0f;
+
+        bool success = vaEAXReverbGetRelativeGains(grouped_eax[i], listener->get_handle(), &gainLF, &gainHF);
         VAVector *relative_direction = vaEAXReverbGetRelativeDirection(grouped_eax[i], listener->get_handle());
 
-        if (relative_gain)
-            grouped.gain = std::clamp(*relative_gain, 0.0f, 1.0f);
+        if (success)
+            grouped.gain = std::clamp((gainLF + gainHF) / 2, 0.0f, 1.0f);
 
         if (relative_direction)
             grouped.pan = get_grouped_eax_pan(*relative_direction);
