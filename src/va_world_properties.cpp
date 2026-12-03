@@ -182,17 +182,17 @@ void VAWorld::set_collision_layers(uint32_t value)
     rebuild_primitives();
 }
 
-void VAWorld::set_maximum_grouped_eax_count(int value)
+void VAWorld::set_maximum_grouped_reverb_count(int value)
 {
-    maximum_grouped_eax_count = std::max(0, value);
+    maximum_grouped_reverb_count = std::max(0, value);
 
     if (!world)
         return;
 
-    VAResult result = vaWorldSetMaximumGroupedEAXCount(world, maximum_grouped_eax_count);
+    VAResult result = vaWorldSetMaximumGroupedReverbCount(world, maximum_grouped_reverb_count);
 
     if (result != VA_SUCCESS)
-        VA_ERROR_NAMED_RESULT(result, "Failed to set world maximum grouped EAX count (may be < 1)");
+        VA_ERROR_NAMED_RESULT(result, "Failed to set world maximum grouped reverb count (may be < 1)");
 }
 
 void VAWorld::set_meters_per_unit(float value)
@@ -393,24 +393,24 @@ double VAWorld::get_analysis_time() const
     return vaWorldGetAnalysisTime(world);
 }
 
-int VAWorld::get_grouped_eax_count() const
+int VAWorld::get_grouped_reverb_count() const
 {
-    return vaWorldGetGroupedEAXCount(world);
+    return vaWorldGetGroupedReverbCount(world);
 }
 
-float VAWorld::get_grouped_eax_gain_lf(int index) const
+float VAWorld::get_grouped_reverb_gain_lf(int index) const
 {
-    return vaWorldGetGroupedEAX(world)[index]->gainLF;
+    return vaWorldGetGroupedReverb(world)[index]->gainLF;
 }
 
-float VAWorld::get_grouped_eax_gain_hf(int index) const
+float VAWorld::get_grouped_reverb_gain_hf(int index) const
 {
-    return vaWorldGetGroupedEAX(world)[index]->gainHF;
+    return vaWorldGetGroupedReverb(world)[index]->gainHF;
 }
 
-float VAWorld::get_grouped_eax_decay_time(int index) const
+float VAWorld::get_grouped_reverb_decay_time(int index) const
 {
-    return vaWorldGetGroupedEAX(world)[index]->decayTime;
+    return vaWorldGetGroupedReverb(world)[index]->decayTime;
 }
 
 bool VAWorld::export_to_file(const String &file_path)

@@ -188,9 +188,9 @@ OpenALReverbEffect::OpenALReverbEffect()
     effect.create();
 }
 
-void OpenALReverbEffect::set_params(const VAEAXReverb &eax, float gain, const Vector3 &reflections_pan, const Vector3 &late_reverb_pan)
+void OpenALReverbEffect::set_params(const VAReverb &reverb, float gain, const Vector3 &reflections_pan, const Vector3 &late_reverb_pan)
 {
-    VAEAXReverbParams params = CopyReverbParams(&eax);
+    VAReverbParams params = CopyReverbParams(&reverb);
 
     params.effectSlotGain = gain;
 

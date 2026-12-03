@@ -97,7 +97,7 @@ void VASourceAmbient::_process(double delta)
     reverb_effect = use_listener_reverb ? va_world->get_reverb_effect(nullptr) : nullptr;
     update_filter(listener->get_ambient_filter_gain_lf(), listener->get_ambient_filter_gain_hf());
 
-    // Waits for the listener's first EAX, so it never starts in the backend's default reverb
+    // Waits for the listener's first reverb, so it never starts in the backend's default reverb
     if (!played && (!use_listener_reverb || va_world->is_listener_reverb_ready()))
     {
         if (use_listener_reverb)

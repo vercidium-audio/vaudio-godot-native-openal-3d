@@ -39,31 +39,31 @@
 				Returns how long, in milliseconds, the most recent update spent analysing raytracing results.
 			</description>
 		</method>
-		<method name="get_grouped_eax_count" qualifiers="const">
+		<method name="get_grouped_reverb_count" qualifiers="const">
 			<return type="int" />
 			<description>
-				Returns the number of active grouped EAX reverb zones.
+				Returns the number of active grouped reverb reverb zones.
 			</description>
 		</method>
-		<method name="get_grouped_eax_gain_lf" qualifiers="const">
+		<method name="get_grouped_reverb_gain_lf" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="index" type="int" />
 			<description>
-				Returns the low-frequency reverb gain of the grouped EAX zone at [param index].
+				Returns the low-frequency reverb gain of the grouped reverb zone at [param index].
 			</description>
 		</method>
-		<method name="get_grouped_eax_gain_hf" qualifiers="const">
+		<method name="get_grouped_reverb_gain_hf" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="index" type="int" />
 			<description>
-				Returns the high-frequency reverb gain of the grouped EAX zone at [param index].
+				Returns the high-frequency reverb gain of the grouped reverb zone at [param index].
 			</description>
 		</method>
-		<method name="get_grouped_eax_decay_time" qualifiers="const">
+		<method name="get_grouped_reverb_decay_time" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="index" type="int" />
 			<description>
-				Returns the reverb decay time, in seconds, of the grouped EAX zone at [param index].
+				Returns the reverb decay time, in seconds, of the grouped reverb zone at [param index].
 			</description>
 		</method>
 		<method name="get_bounds_position" qualifiers="const">
@@ -115,8 +115,8 @@
 		<member name="epsilon" type="float" setter="set_epsilon" getter="get_epsilon" default="0.01">
 			The epsilon value used for raytracing and primitive intersections.
 		</member>
-		<member name="maximum_grouped_eax_count" type="int" setter="set_maximum_grouped_eax_count" getter="get_maximum_grouped_eax_count" default="3">
-			The maximum number of grouped EAX reverb properties shared across all emitters that affect grouped EAX. Higher values increase accuracy but are more expensive to run.
+		<member name="maximum_grouped_reverb_count" type="int" setter="set_maximum_grouped_reverb_count" getter="get_maximum_grouped_reverb_count" default="3">
+			The maximum number of grouped reverb reverb properties shared across all emitters that affect grouped reverb. Higher values increase accuracy but are more expensive to run.
 		</member>
 		<member name="meters_per_unit" type="float" setter="set_meters_per_unit" getter="get_meters_per_unit" default="1.0">
 			How many meters one world unit represents. Affects air absorption and reverb. This is separate from [member VAAudioBackend.meters_per_unit], which only affects OpenAL's own air-absorption and reverb decay math.

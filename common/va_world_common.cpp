@@ -240,16 +240,16 @@ void VAWorld::on_reverb_updated()
         return;
     }
 
-    VAEAXReverb *eax = vaEmitterGetEAX(listener->get_handle());
+    VAReverb *reverb = vaEmitterGetReverb(listener->get_handle());
 
-    if (eax && listener_reverb_effect)
-        listener_reverb_effect->set_params(*eax, 1.0f, Vector3(), Vector3());
+    if (reverb && listener_reverb_effect)
+        listener_reverb_effect->set_params(*reverb, 1.0f, Vector3(), Vector3());
 
     VAAudioBackend *manager = VAAudioBackend::get_singleton();
-    int grouped_eax_count = vaWorldGetGroupedEAXCount(world);
-    const VAEAXReverb **grouped_eax = vaWorldGetGroupedEAX(world);
+    int grouped_reverb_count = vaWorldGetGroupedReverbCount(world);
+    const VAReverb **grouped_reverb = vaWorldGetGroupedReverb(world);
 
-    for (int i = 0; i < grouped_eax_count; i++)
+    for (int i = 0; i < grouped_reverb_count; i++)
     {
         if ((int)grouped_reverb_effects.size() <= i)
         {
@@ -265,21 +265,21 @@ void VAWorld::on_reverb_updated()
 
         GroupedReverbEffect &grouped = grouped_reverb_effects[i];
 
-        // A grouped zone the listener hasn't raytraced yet keeps its last gain and pan - vaEAXReverbGetRelative* return NULL for "no entry yet"
+        // A grouped zone the listener hasn't raytraced yet keeps its last gain and pan - vaReverbGetRelative* return NULL for "no entry yet"
         float gainLF = 0.0f;
         float gainHF = 0.0f;
 
-        bool success = vaEAXReverbGetRelativeGains(grouped_eax[i], listener->get_handle(), &gainLF, &gainHF);
-        VAVector *relative_direction = vaEAXReverbGetRelativeDirection(grouped_eax[i], listener->get_handle());
+        bool success = vaReverbGetRelativeGains(grouped_reverb[i], listener->get_handle(), &gainLF, &gainHF);
+        VAVector *relative_direction = vaReverbGetRelativeDirection(grouped_reverb[i], listener->get_handle());
 
         if (success)
             grouped.gain = std::clamp((gainLF + gainHF) / 2, 0.0f, 1.0f);
 
         if (relative_direction)
-            grouped.pan = get_grouped_eax_pan(*relative_direction);
+            grouped.pan = get_grouped_reverb_pan(*relative_direction);
 
         // TODO - separate pan for late reverb and reflections
-        grouped.effect->set_params(*grouped_eax[i], grouped.gain, grouped.pan, grouped.pan);
+        grouped.effect->set_params(*grouped_reverb[i], grouped.gain, grouped.pan, grouped.pan);
     }
 }
 
@@ -287,29 +287,29 @@ VAReverbEffect *VAWorld::get_reverb_effect(::VAEmitter *emitter)
 {
     VAEmitter *self = emitter ? static_cast<VAEmitter *>(vaEmitterGetUserData(emitter)) : nullptr;
 
-    // Not raytraced outside the bounds, so any grouped EAX it has is stale, and the listener's reverb doesn't describe where it is either
+    // Not raytraced outside the bounds, so any grouped reverb it has is stale, and the listener's reverb doesn't describe where it is either
     if (self && self->is_outside_bounds())
         return nullptr;
 
-    if (emitter && vaEmitterGetAffectsGroupedEAX(emitter))
+    if (emitter && vaEmitterGetAffectsGroupedReverb(emitter))
     {
-        int grouped_eax_index = vaEmitterGetGroupedEAXIndex(emitter);
+        int grouped_reverb_index = vaEmitterGetGroupedReverbIndex(emitter);
 
-        if (grouped_eax_index >= 0)
+        if (grouped_reverb_index >= 0)
         {
-            if (grouped_eax_index >= (int)grouped_reverb_effects.size())
+            if (grouped_reverb_index >= (int)grouped_reverb_effects.size())
             {
                 // Grouped reverb effects are only created once reverb updates with a listener
                 if (!listener || !listener->get_handle())
-                    VA_WARN("Emitter has a grouped EAX index of ", grouped_eax_index, " but the VAWorld has no VAListener, so no EAX presets are available. ", MISSING_LISTENER_HINT);
+                    VA_WARN("Emitter has a grouped reverb index of ", grouped_reverb_index, " but the VAWorld has no VAListener, so no reverb presets are available. ", MISSING_LISTENER_HINT);
                 else
                     VA_WARN(
-                        "Emitter has a grouped EAX index of ", grouped_eax_index,
-                        " but only ", (int)grouped_reverb_effects.size(), " EAX presets are available. Increase the 'Maximum Grouped EAX Count' setting on the VAWorld node.");
+                        "Emitter has a grouped reverb index of ", grouped_reverb_index,
+                        " but only ", (int)grouped_reverb_effects.size(), " reverb presets are available. Increase the 'Maximum Grouped Reverb Count' setting on the VAWorld node.");
                 return listener_reverb_effect.get();
             }
 
-            return grouped_reverb_effects[grouped_eax_index].effect.get();
+            return grouped_reverb_effects[grouped_reverb_index].effect.get();
         }
     }
 
@@ -324,7 +324,7 @@ bool VAWorld::is_listener_reverb_ready() const
     if (!listener || !listener->get_handle())
         return false;
 
-    return !listener_reverb_effect || !listener_reverb_effect->is_valid() || !listener->is_waiting_for_eax() || listener->is_outside_bounds();
+    return !listener_reverb_effect || !listener_reverb_effect->is_valid() || !listener->is_waiting_for_reverb() || listener->is_outside_bounds();
 }
 
 void VAWorld::warn_if_listener_casts_no_reverb_rays(const Node *source, bool &warned) const

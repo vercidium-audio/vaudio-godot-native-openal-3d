@@ -38,8 +38,8 @@ void VAEmitter::_bind_methods()
     ClassDB::bind_method(D_METHOD("is_ready_to_play"), &VAEmitter::is_ready_to_play);
     ClassDB::bind_method(D_METHOD("is_outside_bounds"), &VAEmitter::is_outside_bounds);
     ClassDB::bind_method(D_METHOD("is_silenced_by_bounds"), &VAEmitter::is_silenced_by_bounds);
-    ClassDB::bind_method(D_METHOD("get_grouped_eax_index"), &VAEmitter::get_grouped_eax_index);
-    ClassDB::bind_method(D_METHOD("get_eax_debug_info"), &VAEmitter::get_eax_debug_info);
+    ClassDB::bind_method(D_METHOD("get_grouped_reverb_index"), &VAEmitter::get_grouped_reverb_index);
+    ClassDB::bind_method(D_METHOD("get_reverb_debug_info"), &VAEmitter::get_reverb_debug_info);
 
     ClassDB::bind_method(D_METHOD("is_ambient_filter_ready"), &VAEmitter::is_ambient_filter_ready);
     ClassDB::bind_method(D_METHOD("get_ambient_filter_gain_lf"), &VAEmitter::get_ambient_filter_gain_lf);
@@ -76,9 +76,9 @@ void VAEmitter::_bind_methods()
     ClassDB::bind_method(D_METHOD("set_echogram_granularity", "value"), &VAEmitter::set_echogram_granularity);
     ADD_PROPERTY(PropertyInfo(Variant::INT, "echogram_granularity"), "set_echogram_granularity", "get_echogram_granularity");
 
-    ClassDB::bind_method(D_METHOD("get_affects_grouped_eax"), &VAEmitter::get_affects_grouped_eax);
-    ClassDB::bind_method(D_METHOD("set_affects_grouped_eax", "value"), &VAEmitter::set_affects_grouped_eax);
-    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "affects_grouped_eax"), "set_affects_grouped_eax", "get_affects_grouped_eax");
+    ClassDB::bind_method(D_METHOD("get_affects_grouped_reverb"), &VAEmitter::get_affects_grouped_reverb);
+    ClassDB::bind_method(D_METHOD("set_affects_grouped_reverb", "value"), &VAEmitter::set_affects_grouped_reverb);
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "affects_grouped_reverb"), "set_affects_grouped_reverb", "get_affects_grouped_reverb");
 
     ClassDB::bind_method(D_METHOD("get_keep_reverb_tail_alive"), &VAEmitter::get_keep_reverb_tail_alive);
     ClassDB::bind_method(D_METHOD("set_keep_reverb_tail_alive", "value"), &VAEmitter::set_keep_reverb_tail_alive);
@@ -435,7 +435,7 @@ void VAEmitter::create_emitter()
     vaEmitterSetOnRaytracedByAnotherEmitterCallback(emitter, &VAEmitter::on_raytraced_by_another_emitter_trampoline);
     vaEmitterSetOnRemovedCallback(emitter, &VAEmitter::on_removed_trampoline);
 
-    // Matches VAWorld.cs's CreateEmitter: the listener additionally gets HasRelativeReverb=true, a grouped-EAX-only concern harmless to set now.
+    // Matches VAWorld.cs's CreateEmitter: the listener additionally gets HasRelativeReverb=true, a grouped-reverb-only concern harmless to set now.
     if (is_main_listener())
     {
         vaEmitterSetHasRelativeReverb(emitter, true);
@@ -467,7 +467,7 @@ void VAEmitter::apply_properties_to_handle()
     vaEmitterSetMaxVolume(emitter, max_volume);
     vaEmitterSetMaxEchogramTime(emitter, max_echogram_time);
     vaEmitterSetEchogramGranularity(emitter, echogram_granularity);
-    vaEmitterSetAffectsGroupedEAX(emitter, affects_grouped_eax);
+    vaEmitterSetAffectsGroupedReverb(emitter, affects_grouped_reverb);
     vaEmitterSetKeepReverbTailAlive(emitter, keep_reverb_tail_alive);
     vaEmitterSetHasRelativeReverb(emitter, has_relative_reverb);
     vaEmitterSetRelativeReverbInnerThreshold(emitter, relative_reverb_inner_threshold);
@@ -530,7 +530,7 @@ bool VAEmitter::is_raytraced() const
     return emitter && !vaEmitterGetInitialising(emitter);
 }
 
-bool VAEmitter::has_listener_results(bool wait_for_own_eax) const
+bool VAEmitter::has_listener_results(bool wait_for_own_reverb) const
 {
     if (!emitter || !va_world)
         return false;
@@ -544,18 +544,18 @@ bool VAEmitter::has_listener_results(bool wait_for_own_eax) const
     if (!raytrace_once_removed && vaEmitterHasRaytracedTarget(listener->get_handle(), emitter) != VA_TRUE)
         return false;
 
-    // Its grouped EAX slot, and so its reverb effect, isn't known until it casts its own reverb rays
-    return !(wait_for_own_eax && vaEmitterGetAffectsGroupedEAX(emitter) && is_waiting_for_eax());
+    // Its grouped reverb slot, and so its reverb effect, isn't known until it casts its own reverb rays
+    return !(wait_for_own_reverb && vaEmitterGetAffectsGroupedReverb(emitter) && is_waiting_for_reverb());
 }
 
-bool VAEmitter::is_waiting_for_eax() const
+bool VAEmitter::is_waiting_for_reverb() const
 {
-    return emitter && vaEmitterGetReverbEnabled(emitter) && vaEmitterGetEAX(emitter) == nullptr;
+    return emitter && vaEmitterGetReverbEnabled(emitter) && vaEmitterGetReverb(emitter) == nullptr;
 }
 
 bool VAEmitter::is_waiting_for_listener_reverb() const
 {
-    return use_listener_reverb && !(vaEmitterGetAffectsGroupedEAX(emitter) && vaEmitterGetGroupedEAXIndex(emitter) >= 0) && !va_world->is_listener_reverb_ready();
+    return use_listener_reverb && !(vaEmitterGetAffectsGroupedReverb(emitter) && vaEmitterGetGroupedReverbIndex(emitter) >= 0) && !va_world->is_listener_reverb_ready();
 }
 
 bool VAEmitter::is_ready_to_play() const
@@ -582,9 +582,9 @@ bool VAEmitter::is_silenced_by_bounds() const
     return va_world && va_world->get_emitters_outside_the_world_are_muffled() && is_outside_bounds();
 }
 
-int VAEmitter::get_grouped_eax_index() const
+int VAEmitter::get_grouped_reverb_index() const
 {
-    return vaEmitterGetGroupedEAXIndex(emitter);
+    return vaEmitterGetGroupedReverbIndex(emitter);
 }
 
 // get_va_position() is dimension-specific (Vector2 vs Vector3) - defined in each repo's own src/va_emitter.cpp.
@@ -594,44 +594,44 @@ bool VAEmitter::get_within_world_bounds() const
     return vaEmitterGetWithinWorldBounds(emitter);
 }
 
-Dictionary VAEmitter::get_eax_debug_info() const
+Dictionary VAEmitter::get_reverb_debug_info() const
 {
     Dictionary info;
 
     if (!emitter)
         return info;
 
-    VAEAXReverb *eax = vaEmitterGetEAX(emitter);
+    VAReverb *reverb = vaEmitterGetReverb(emitter);
 
-    if (!eax)
+    if (!reverb)
         return info;
 
-    info["outside_percent"] = eax->outsidePercent;
-    info["returned_percent"] = eax->returnedPercent;
-    info["material_absorption_lf"] = eax->materialAbsorptionLF;
-    info["material_absorption_hf"] = eax->materialAbsorptionHF;
-    info["material_roughness"] = eax->materialRoughness;
-    info["reflections_delay"] = eax->reflectionsDelay;
-    info["density"] = eax->density;
-    info["diffusion"] = eax->diffusion;
-    info["gain_lf"] = eax->gainLF;
-    info["gain_hf"] = eax->gainHF;
-    info["gain"] = eax->gain;
-    info["decay_time"] = eax->decayTime;
-    info["decay_lf_ratio"] = eax->decayLFRatio;
-    info["decay_hf_ratio"] = eax->decayHFRatio;
-    info["reflections_gain"] = eax->reflectionsGain;
-    info["late_reverb_gain"] = eax->lateReverbGain;
-    info["late_reverb_delay"] = eax->lateReverbDelay;
-    info["echo_time"] = eax->echoTime;
-    info["echo_depth"] = eax->echoDepth;
-    info["modulation_time"] = eax->modulationTime;
-    info["modulation_depth"] = eax->modulationDepth;
-    info["air_absorption_gain_hf"] = eax->airAbsorptionGainHF;
-    info["hf_reference"] = eax->hfReference;
-    info["lf_reference"] = eax->lfReference;
-    info["room_rolloff_factor"] = eax->roomRolloffFactor;
-    info["decay_hf_limit"] = (bool)eax->decayHFLimit;
+    info["outside_percent"] = reverb->outsidePercent;
+    info["returned_percent"] = reverb->returnedPercent;
+    info["material_absorption_lf"] = reverb->materialAbsorptionLF;
+    info["material_absorption_hf"] = reverb->materialAbsorptionHF;
+    info["material_roughness"] = reverb->materialRoughness;
+    info["reflections_delay"] = reverb->reflectionsDelay;
+    info["density"] = reverb->density;
+    info["diffusion"] = reverb->diffusion;
+    info["gain_lf"] = reverb->gainLF;
+    info["gain_hf"] = reverb->gainHF;
+    info["gain"] = reverb->gain;
+    info["decay_time"] = reverb->decayTime;
+    info["decay_lf_ratio"] = reverb->decayLFRatio;
+    info["decay_hf_ratio"] = reverb->decayHFRatio;
+    info["reflections_gain"] = reverb->reflectionsGain;
+    info["late_reverb_gain"] = reverb->lateReverbGain;
+    info["late_reverb_delay"] = reverb->lateReverbDelay;
+    info["echo_time"] = reverb->echoTime;
+    info["echo_depth"] = reverb->echoDepth;
+    info["modulation_time"] = reverb->modulationTime;
+    info["modulation_depth"] = reverb->modulationDepth;
+    info["air_absorption_gain_hf"] = reverb->airAbsorptionGainHF;
+    info["hf_reference"] = reverb->hfReference;
+    info["lf_reference"] = reverb->lfReference;
+    info["room_rolloff_factor"] = reverb->roomRolloffFactor;
+    info["decay_hf_limit"] = (bool)reverb->decayHFLimit;
 
     return info;
 }
@@ -946,18 +946,18 @@ void VAEmitter::set_echogram_granularity(int value)
     }
 }
 
-bool VAEmitter::get_affects_grouped_eax() const
+bool VAEmitter::get_affects_grouped_reverb() const
 {
-    return affects_grouped_eax;
+    return affects_grouped_reverb;
 }
 
-void VAEmitter::set_affects_grouped_eax(bool value)
+void VAEmitter::set_affects_grouped_reverb(bool value)
 {
-    affects_grouped_eax = value;
+    affects_grouped_reverb = value;
 
     if (emitter)
     {
-        vaEmitterSetAffectsGroupedEAX(emitter, affects_grouped_eax);
+        vaEmitterSetAffectsGroupedReverb(emitter, affects_grouped_reverb);
     }
 }
 

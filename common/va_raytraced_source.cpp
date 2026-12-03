@@ -27,7 +27,7 @@ void VARaytracedSource::_bind_methods()
     ClassDB::bind_method(D_METHOD("is_raytraced_by_listener"), &VARaytracedSource::is_raytraced_by_listener);
     ClassDB::bind_method(D_METHOD("is_ready_to_play"), &VARaytracedSource::is_ready_to_play);
     ClassDB::bind_method(D_METHOD("is_silenced_by_bounds"), &VARaytracedSource::is_silenced_by_bounds);
-    ClassDB::bind_method(D_METHOD("get_grouped_eax_index"), &VARaytracedSource::get_grouped_eax_index);
+    ClassDB::bind_method(D_METHOD("get_grouped_reverb_index"), &VARaytracedSource::get_grouped_reverb_index);
 
     // Direct port of VASourceProperties.cs's groups (Reverb/Muffling/Ambience/Advanced) - a subset of VAEmitter's own property surface; Debug Rendering colors not ported, same as VAEmitter.
     ADD_GROUP("Reverb", "");
@@ -60,9 +60,9 @@ void VARaytracedSource::_bind_methods()
     ClassDB::bind_method(D_METHOD("set_echogram_granularity", "value"), &VARaytracedSource::set_echogram_granularity);
     ADD_PROPERTY(PropertyInfo(Variant::INT, "echogram_granularity"), "set_echogram_granularity", "get_echogram_granularity");
 
-    ClassDB::bind_method(D_METHOD("get_affects_grouped_eax"), &VARaytracedSource::get_affects_grouped_eax);
-    ClassDB::bind_method(D_METHOD("set_affects_grouped_eax", "value"), &VARaytracedSource::set_affects_grouped_eax);
-    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "affects_grouped_eax"), "set_affects_grouped_eax", "get_affects_grouped_eax");
+    ClassDB::bind_method(D_METHOD("get_affects_grouped_reverb"), &VARaytracedSource::get_affects_grouped_reverb);
+    ClassDB::bind_method(D_METHOD("set_affects_grouped_reverb", "value"), &VARaytracedSource::set_affects_grouped_reverb);
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "affects_grouped_reverb"), "set_affects_grouped_reverb", "get_affects_grouped_reverb");
 
     ClassDB::bind_method(D_METHOD("get_keep_reverb_tail_alive"), &VARaytracedSource::get_keep_reverb_tail_alive);
     ClassDB::bind_method(D_METHOD("set_keep_reverb_tail_alive", "value"), &VARaytracedSource::set_keep_reverb_tail_alive);
@@ -274,7 +274,7 @@ void VARaytracedSource::apply_properties_to_emitter()
     emitter->set_max_volume(max_volume);
     emitter->set_max_echogram_time(max_echogram_time);
     emitter->set_echogram_granularity(echogram_granularity);
-    emitter->set_affects_grouped_eax(affects_grouped_eax);
+    emitter->set_affects_grouped_reverb(affects_grouped_reverb);
     emitter->set_keep_reverb_tail_alive(keep_reverb_tail_alive);
     emitter->set_use_listener_reverb(use_listener_reverb);
 
@@ -325,9 +325,9 @@ bool VARaytracedSource::is_raytraced_by_listener() const
     return listener && listener != emitter && listener->has_raytraced_target(emitter);
 }
 
-int VARaytracedSource::get_grouped_eax_index() const
+int VARaytracedSource::get_grouped_reverb_index() const
 {
-    return emitter ? emitter->get_grouped_eax_index() : -1;
+    return emitter ? emitter->get_grouped_reverb_index() : -1;
 }
 
 void VARaytracedSource::process_raytracing(double delta)
@@ -454,18 +454,18 @@ void VARaytracedSource::set_echogram_granularity(int value)
     }
 }
 
-bool VARaytracedSource::get_affects_grouped_eax() const
+bool VARaytracedSource::get_affects_grouped_reverb() const
 {
-    return affects_grouped_eax;
+    return affects_grouped_reverb;
 }
 
-void VARaytracedSource::set_affects_grouped_eax(bool value)
+void VARaytracedSource::set_affects_grouped_reverb(bool value)
 {
-    affects_grouped_eax = value;
+    affects_grouped_reverb = value;
 
     if (emitter)
     {
-        emitter->set_affects_grouped_eax(affects_grouped_eax);
+        emitter->set_affects_grouped_reverb(affects_grouped_reverb);
     }
 }
 

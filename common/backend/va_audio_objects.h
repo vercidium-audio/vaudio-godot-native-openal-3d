@@ -86,7 +86,7 @@ public:
     virtual std::unique_ptr<VAVoice> create_voice(bool spatialised) = 0;
 };
 
-// A reverb effect that voices send into. Each VAWorld owns one for the listener's reverb, plus one per grouped EAX
+// A reverb effect that voices send into. Each VAWorld owns one for the listener's reverb, plus one per grouped reverb
 class VAReverbEffect
 {
 public:
@@ -96,7 +96,7 @@ public:
     virtual bool is_valid() const = 0;
 
     // Applies the raytraced reverb. gain is the effect's output volume, and the pans point where the reflections and late reverb come from, relative to the listener
-    virtual void set_params(const VAEAXReverb &eax, float gain, const godot::Vector3 &reflections_pan, const godot::Vector3 &late_reverb_pan) = 0;
+    virtual void set_params(const VAReverb &eareverbx, float gain, const godot::Vector3 &reflections_pan, const godot::Vector3 &late_reverb_pan) = 0;
 
     // Frees the backend's effect before its device is destroyed, then recreates it (silent until the next set_params) on the new device. In place, since voices and emitters hold pointers to this object
     virtual void release()

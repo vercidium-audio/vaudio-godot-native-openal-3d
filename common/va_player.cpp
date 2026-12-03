@@ -137,7 +137,7 @@ void VAPlayer::apply_filters(VAVoice &voice) const
 {
     VALowPass filter = muffling.value_or(VALowPass::full());
 
-    // For reverb in other rooms, the clean/unfiltered sound is sent to the reverb effect, and then the reverb effect's output gain is reduced based on vaEAXReverbGetRelativeGains
+    // For reverb in other rooms, the clean/unfiltered sound is sent to the reverb effect, and then the reverb effect's output gain is reduced based on vaReverbGetRelativeGains
     VALowPass send = full_reverb ? VALowPass::full() : filter;
     VALowPass direct = dry_output_enabled ? filter : VALowPass::silence();
 

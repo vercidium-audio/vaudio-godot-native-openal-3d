@@ -170,7 +170,7 @@ public:
     FMODReverbEffect &operator=(const FMODReverbEffect &) = delete;
 
     bool is_valid() const override;
-    void set_params(const VAEAXReverb &eax, float gain, const godot::Vector3 &reflections_pan, const godot::Vector3 &late_reverb_pan) override;
+    void set_params(const VAReverb &reverb, float gain, const godot::Vector3 &reflections_pan, const godot::Vector3 &late_reverb_pan) override;
 
     // The RETURN DSP's ID, which voices' SEND DSPs target
     int get_return_id() const

@@ -108,7 +108,7 @@ bool VASourceRelative::play(float start_time)
     if (!playback.request_play(*this, false, is_ready_to_play(), start_time))
         return true;
 
-    // Relative sources aren't raytraced and have no emitter of their own, so they share the listener's room reverb rather than any grouped-EAX slot (nullptr short-circuits get_reverb_effect to the listener slot), or none
+    // Relative sources aren't raytraced and have no emitter of their own, so they share the listener's room reverb rather than any grouped-reverb slot (nullptr short-circuits get_reverb_effect to the listener slot), or none
     if (use_listener_reverb)
         va_world->warn_if_listener_casts_no_reverb_rays(this, warned_no_listener_reverb);
 

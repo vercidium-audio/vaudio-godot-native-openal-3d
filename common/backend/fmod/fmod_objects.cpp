@@ -471,7 +471,7 @@ FMODReverbEffect::FMODReverbEffect()
         return;
     }
 
-    // Silent until set_params sets the gain with the first EAX, so nothing plays through the default reverb
+    // Silent until set_params sets the gain with the first reverb, so nothing plays through the default reverb
     FMODBackend::check(va_fmod.FMOD_ChannelGroup_SetVolume(group, 0.0f), "ChannelGroup::setVolume");
 
     // TAIL is the input end, so this builds RETURN -> SFXREVERB -> fader
@@ -523,27 +523,27 @@ bool FMODReverbEffect::is_valid() const
     return group && return_id >= 0 && owner_alive();
 }
 
-void FMODReverbEffect::set_params(const VAEAXReverb &eax, float gain, const Vector3 &reflections_pan, const Vector3 &late_reverb_pan)
+void FMODReverbEffect::set_params(const VAReverb &reverb, float gain, const Vector3 &reflections_pan, const Vector3 &late_reverb_pan)
 {
     if (!is_valid())
         return;
 
-    // Unit conversions checked against FMOD's presets vs their EFX equivalents. Clamped to FMOD's ranges, which are narrower than EAX's for the ratios
-    set_reverb_param(FMOD_DSP_SFXREVERB_DECAYTIME, std::clamp(eax.decayTime * 1000.0f, 100.0f, 20000.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_EARLYDELAY, std::clamp(eax.reflectionsDelay * 1000.0f, 0.0f, 300.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_LATEDELAY, std::clamp(eax.lateReverbDelay * 1000.0f, 0.0f, 100.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_HFREFERENCE, std::clamp(eax.hfReference, 20.0f, 20000.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_HFDECAYRATIO, std::clamp(eax.decayHFRatio * 100.0f, 10.0f, 100.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_DIFFUSION, std::clamp(eax.diffusion * 100.0f, 10.0f, 100.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_DENSITY, std::clamp(eax.density * 100.0f, 10.0f, 100.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_LOWSHELFFREQUENCY, std::clamp(eax.lfReference, 20.0f, 1000.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_LOWSHELFGAIN, std::clamp(eax.lowShelfGain, -36.0f, 12.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_HIGHCUT, std::clamp(eax.highCut, 20.0f, 20000.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_EARLYLATEMIX, std::clamp(eax.earlyLateMix, 0.0f, 100.0f));
+    // Unit conversions checked against FMOD's presets vs their EFX equivalents. Clamped to FMOD's ranges, which are narrower than reverb'sfor the ratios
+    set_reverb_param(FMOD_DSP_SFXREVERB_DECAYTIME, std::clamp(reverb.decayTime * 1000.0f, 100.0f, 20000.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_EARLYDELAY, std::clamp(reverb.reflectionsDelay * 1000.0f, 0.0f, 300.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_LATEDELAY, std::clamp(reverb.lateReverbDelay * 1000.0f, 0.0f, 100.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_HFREFERENCE, std::clamp(reverb.hfReference, 20.0f, 20000.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_HFDECAYRATIO, std::clamp(reverb.decayHFRatio * 100.0f, 10.0f, 100.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_DIFFUSION, std::clamp(reverb.diffusion * 100.0f, 10.0f, 100.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_DENSITY, std::clamp(reverb.density * 100.0f, 10.0f, 100.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_LOWSHELFFREQUENCY, std::clamp(reverb.lfReference, 20.0f, 1000.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_LOWSHELFGAIN, std::clamp(reverb.lowShelfGain, -36.0f, 12.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_HIGHCUT, std::clamp(reverb.highCut, 20.0f, 20000.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_EARLYLATEMIX, std::clamp(reverb.earlyLateMix, 0.0f, 100.0f));
 
     // GainLF/GainHF also carry the reverb's overall level in OpenAL (band share x energy scale), which HighCut/LowShelfGain don't, so apply the louder one here
-    float band_gain = std::max(std::max(eax.gainLF, eax.gainHF), 0.0001f);
-    set_reverb_param(FMOD_DSP_SFXREVERB_WETLEVEL, std::clamp(eax.wetLevel + 20.0f * std::log10(band_gain), -80.0f, 20.0f));
+    float band_gain = std::max(std::max(reverb.gainLF, reverb.gainHF), 0.0001f);
+    set_reverb_param(FMOD_DSP_SFXREVERB_WETLEVEL, std::clamp(reverb.wetLevel + 20.0f * std::log10(band_gain), -80.0f, 20.0f));
 
     if (gain != last_gain)
     {

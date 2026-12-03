@@ -2,8 +2,8 @@
 
 #pragma once
 
-// OpenAL EAX reverb effect properties, copied from the SDK's VAEAXReverb by CopyReverbParams
-struct VAEAXReverbParams
+// OpenAL reverb effect properties, copied from the SDK's VAReverb by CopyReverbParams
+struct VAReverbParams
 {
     float density = 1.0f;
     float diffusion = 1.0f;
@@ -31,6 +31,6 @@ struct VAEAXReverbParams
 
     // TODO - add new FMOD fields
 
-    // Used to muffle a grouped EAX zone. Stays 1.0 for the VAListener
+    // Used to muffle a grouped reverb zone. Stays 1.0 for the VAListener
     float effectSlotGain = 1.0f;
 };

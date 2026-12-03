@@ -92,7 +92,7 @@ private:
     ALReverbEffect effect;
 
 public:
-    // Silent until set_params writes its slot gain with the first EAX, so nothing plays through OpenAL's default reverb
+    // Silent until set_params writes its slot gain with the first reverb, so nothing plays through OpenAL's default reverb
     OpenALReverbEffect();
 
     bool is_valid() const override
@@ -105,7 +105,7 @@ public:
         return effect.get_slot_handle();
     }
 
-    void set_params(const VAEAXReverb &eax, float gain, const godot::Vector3 &reflections_pan, const godot::Vector3 &late_reverb_pan) override;
+    void set_params(const VAReverb &reverb, float gain, const godot::Vector3 &reflections_pan, const godot::Vector3 &late_reverb_pan) override;
 
     void release() override
     {

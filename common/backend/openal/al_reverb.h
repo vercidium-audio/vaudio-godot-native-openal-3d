@@ -25,7 +25,7 @@ public:
 
     void destroy();
 
-    void set_params(const VAEAXReverbParams &params);
+    void set_params(const VAReverbParams &params);
 
     ALuint get_slot_handle() const
     {
@@ -38,5 +38,5 @@ public:
     }
 };
 
-// Copy the SDK's EAX params onto the OpenAL effect
-VAEAXReverbParams CopyReverbParams(const VAEAXReverb *eax);
+// Copy the SDK's reverb params onto the OpenAL effect
+VAReverbParams CopyReverbParams(const VAReverb *reverb);
