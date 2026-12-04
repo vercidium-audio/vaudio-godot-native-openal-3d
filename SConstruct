@@ -41,7 +41,7 @@ elif platform == "macos":
     debug_window_files = ["vaudio-debug-window", "libglfw.3.dylib"]
 else:
     raise SCons.Errors.UserError(
-        "vaudio-godot-native-openal-3d only supports the 'windows', 'linux' and 'macos' platforms."
+        "vaudio-godot-native-3d only supports the 'windows', 'linux' and 'macos' platforms."
     )
 
 # Every platform + arch gets its own folder, named like the vaudio SDK package's folders (windows, windows-arm64, linux, linux-arm64, mac), since the x64 and arm64 libraries share file names
@@ -52,11 +52,11 @@ elif arch == "x86_64":
 elif arch == "arm64":
     folder = platform + "-arm64"
 else:
-    raise SCons.Errors.UserError("vaudio-godot-native-openal-3d only supports x86_64 and arm64 on " + platform + ", not " + arch + ".")
+    raise SCons.Errors.UserError("vaudio-godot-native-3d only supports x86_64 and arm64 on " + platform + ", not " + arch + ".")
 
 vaudio_libdir = "thirdparty/vaudio/lib/" + folder + "/"
 openal_libdir = "thirdparty/openal/lib/" + folder + "/"
-bin_dir = "addons/vaudio-godot-native-openal-3d/bin/" + folder + "/"
+bin_dir = "addons/vaudio-godot-native-3d/bin/" + folder + "/"
 
 env.Append(LIBPATH=[vaudio_libdir])
 env.Append(LIBS=["vaudionative"])

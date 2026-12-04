@@ -101,7 +101,7 @@ void VABackendExportPlugin::_export_begin(const PackedStringArray &features, boo
 
 void VABackendExportPlugin::_export_file(const String &path, const String &type, const PackedStringArray &features)
 {
-    if (path.get_extension() != "gdextension" || !path.get_file().begins_with("vaudio_godot_native_openal"))
+    if (path.get_extension() != "gdextension" || !path.get_file().begins_with("vaudio_godot_native"))
         return;
 
     // Same folder and file names as the .gdextension's [libraries] and SConstruct

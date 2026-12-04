@@ -10,13 +10,13 @@ config_version=5
 
 [application]
 
-config/name="vaudio-godot-native-openal-3d test project"
+config/name="vaudio-godot-native-3d test project"
 run/main_scene="res://test_scene.tscn"
 config/features=PackedStringArray("4.7")
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/vaudio-godot-native-openal-3d/plugin.cfg")
+enabled=PackedStringArray("res://addons/vaudio-godot-native-3d/plugin.cfg")
 
 [rendering]
 

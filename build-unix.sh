@@ -48,7 +48,7 @@ scons platform="$PLATFORM" arch="$ARCH" target=template_debug $EXTRA_SCONS_ARGS
 scons platform="$PLATFORM" arch="$ARCH" target=template_release $EXTRA_SCONS_ARGS
 
 # SConstruct writes the plugin, vaudionative, OpenAL and (when vendored) the debug window + GLFW into bin/{FOLDER}
-ADDON_DIR="addons/vaudio-godot-native-openal-3d"
+ADDON_DIR="addons/vaudio-godot-native-3d"
 BIN_DIR="$ADDON_DIR/bin/$FOLDER"
 
 if [ "$PLATFORM" = "macos" ]; then
@@ -70,7 +70,7 @@ copy_to() {
     echo "Copying build output to $dest"
     mkdir -p "$dest"
     cp -f "$BIN_DIR"/* "$dest/"
-    cp -f "$ADDON_DIR/plugin.cfg" "$ADDON_DIR/plugin.gd" "$ADDON_DIR/vaudio_godot_native_openal_3d.gdextension" "$1/"
+    cp -f "$ADDON_DIR/plugin.cfg" "$ADDON_DIR/plugin.gd" "$ADDON_DIR/vaudio_godot_native_3d.gdextension" "$1/"
 }
 
 if [ -n "${VAUDIO_RELEASE_DIR:-}" ]; then copy_to "$VAUDIO_RELEASE_DIR"; else echo "VAUDIO_RELEASE_DIR not set - skipping copy to release repo"; fi

@@ -10,8 +10,8 @@
 
 using namespace godot;
 
-void initialize_vaudio_godot_native_openal_3d_module(ModuleInitializationLevel p_level);
-void uninitialize_vaudio_godot_native_openal_3d_module(ModuleInitializationLevel p_level);
+void initialize_vaudio_godot_native_3d_module(ModuleInitializationLevel p_level);
+void uninitialize_vaudio_godot_native_3d_module(ModuleInitializationLevel p_level);
 
 // Receiving end of VADebuggerPlugin::sync_viewport_camera - defined per-repo in register_types.cpp since the camera-sync payload shape/native calls differ per dimension. Declared here (rather than static) so the shared on_debugger_message in common/register_types_common.cpp can dispatch to it.
 bool on_sync_viewport_camera(const Array &data);

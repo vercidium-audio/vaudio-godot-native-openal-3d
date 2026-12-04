@@ -80,7 +80,7 @@ bool on_sync_viewport_camera(const Array &data)
     return true;
 }
 
-void initialize_vaudio_godot_native_openal_3d_module(ModuleInitializationLevel p_level)
+void initialize_vaudio_godot_native_3d_module(ModuleInitializationLevel p_level)
 {
     // SCENE is initialized before EDITOR, so this gates both
     if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE)
@@ -152,7 +152,7 @@ void initialize_vaudio_godot_native_openal_3d_module(ModuleInitializationLevel p
         EngineDebugger::get_singleton()->register_message_capture("vaudio", callable_mp_static(&on_debugger_message));
 }
 
-void uninitialize_vaudio_godot_native_openal_3d_module(ModuleInitializationLevel p_level)
+void uninitialize_vaudio_godot_native_3d_module(ModuleInitializationLevel p_level)
 {
     if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE || !sdk_loaded)
     {
@@ -173,11 +173,11 @@ void uninitialize_vaudio_godot_native_openal_3d_module(ModuleInitializationLevel
 }
 
 extern "C" {
-GDExtensionBool GDE_EXPORT vaudio_godot_native_openal_3d_library_init(GDExtensionInterfaceGetProcAddress p_get_proc_address, GDExtensionClassLibraryPtr p_library, GDExtensionInitialization *r_initialization) {
+GDExtensionBool GDE_EXPORT vaudio_godot_native_3d_library_init(GDExtensionInterfaceGetProcAddress p_get_proc_address, GDExtensionClassLibraryPtr p_library, GDExtensionInitialization *r_initialization) {
 	godot::GDExtensionBinding::InitObject init_obj(p_get_proc_address, p_library, r_initialization);
 
-	init_obj.register_initializer(initialize_vaudio_godot_native_openal_3d_module);
-	init_obj.register_terminator(uninitialize_vaudio_godot_native_openal_3d_module);
+	init_obj.register_initializer(initialize_vaudio_godot_native_3d_module);
+	init_obj.register_terminator(uninitialize_vaudio_godot_native_3d_module);
 	init_obj.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SCENE);
 
 	return init_obj.init();
