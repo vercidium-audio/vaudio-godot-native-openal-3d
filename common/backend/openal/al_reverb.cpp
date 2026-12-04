@@ -52,7 +52,7 @@ bool ALReverbEffect::create()
     effect_handle = new_effect;
     slot_handle = new_slot;
 
-    manager->al_effecti()(effect_handle, AL_EFFECT_TYPE, AL_EFFECT_Reverb);
+    manager->al_effecti()(effect_handle, AL_EFFECT_TYPE, AL_EFFECT_EAXREVERB);
     manager->al_auxiliary_effect_sloti()(slot_handle, AL_EFFECTSLOT_EFFECT, (ALint)effect_handle);
 
     // Silent until set_params() applies the first reverb, so nothing plays through OpenAL's default reverb
