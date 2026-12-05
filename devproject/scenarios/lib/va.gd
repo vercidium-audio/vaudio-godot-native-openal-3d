@@ -1,3 +1,5 @@
+# AI-created
+
 extends RefCounted
 
 # Standard (native GDExtension) plugin adapter - the C# plugin has its own va.gd with the same functions. Property names are always given in snake_case.
@@ -47,8 +49,8 @@ static func muffling_lf(source: Node) -> float:
 static func muffling_hf(source: Node) -> float:
 	return source.get_muffling_gain_hf()
 
-static func grouped_eax_index(source: Node) -> int:
-	return source.get_grouped_eax_index()
+static func grouped_reverb_index(source: Node) -> int:
+	return source.get_grouped_reverb_index()
 
 static func raytrace_count(world: Node) -> int:
 	return world.get_raytrace_count()
@@ -75,17 +77,17 @@ static func is_dry_output_enabled(source: Node) -> bool:
 static func raytracing_time(world: Node) -> float:
 	return world.get_raytracing_time()
 
-static func grouped_eax_count(world: Node) -> int:
-	return world.get_grouped_eax_count()
+static func grouped_reverb_count(world: Node) -> int:
+	return world.get_grouped_reverb_count()
 
-static func grouped_eax_decay_time(world: Node, index: int) -> float:
-	return world.get_grouped_eax_decay_time(index)
+static func grouped_reverb_decay_time(world: Node, index: int) -> float:
+	return world.get_grouped_reverb_decay_time(index)
 
-static func grouped_eax_gain_lf(world: Node, index: int) -> float:
-	return world.get_grouped_eax_gain_lf(index)
+static func grouped_reverb_gain_lf(world: Node, index: int) -> float:
+	return world.get_grouped_reverb_gain_lf(index)
 
-static func grouped_eax_gain_hf(world: Node, index: int) -> float:
-	return world.get_grouped_eax_gain_hf(index)
+static func grouped_reverb_gain_hf(world: Node, index: int) -> float:
+	return world.get_grouped_reverb_gain_hf(index)
 
 static func export_to_file(world: Node, path: String) -> bool:
 	return world.export_to_file(path)
@@ -95,16 +97,20 @@ static func sync_primitive(world: Node, node: Node) -> void:
 
 # Decay time of the grouped reverb this source contributes to, or -1 if it isn't grouped yet
 static func decay_time(world: Node, source: Node) -> float:
-	var index := grouped_eax_index(source)
-	if index < 0 or index >= grouped_eax_count(world):
+	var index := grouped_reverb_index(source)
+	if index < 0 or index >= grouped_reverb_count(world):
 		return -1.0
-	return grouped_eax_decay_time(world, index)
+	return grouped_reverb_decay_time(world, index)
 
 static func is_playing(source: Node) -> bool:
 	return source.is_playing()
 
 static func make_current(listener: Node) -> void:
 	listener.make_current()
+
+# VAPcmFormat values for open_stream(), open_capture() and VAInputStreamSource's format
+const PCM_MONO16 := 1
+const PCM_MONO_FLOAT := 4
 
 static func open_stream(source: Node, format: int, frequency: int) -> bool:
 	return source.open_stream(format, frequency)
@@ -117,6 +123,19 @@ static func open_capture(source: Node, device_name: String, format: int, frequen
 
 static func is_capture_open(source: Node) -> bool:
 	return source.is_capture_open()
+
+static func start_capture(source: Node) -> void:
+	source.start_capture()
+
+static func stop_capture(source: Node) -> void:
+	source.stop_capture()
+
+static func close_capture(source: Node) -> void:
+	source.close_capture()
+
+# What the inspector's Refresh Audio Devices button does: re-queries the backend's capture devices for device_name's dropdown
+static func refresh_capture_devices(source: Node) -> void:
+	source.refresh_devices()
 
 static func close_stream(source: Node) -> void:
 	source.close_stream()
@@ -145,18 +164,43 @@ static func seek(source: Node, time: float) -> void:
 static func playback_time(source: Node) -> float:
 	return source.get_playback_time()
 
-# HRTF lives on the ALManager singleton here. The world is unused, but the C# adapter needs it to reach ALManager
+# HRTF lives on the VAAudioBackend singleton here. The world is unused, but the C# adapter needs it to reach VAAudioBackend
 static func available_hrtfs(_world: Node) -> PackedStringArray:
-	return ALManager.get_available_hrtfs()
+	return VAAudioBackend.get_available_hrtfs()
 
 static func set_hrtf(_world: Node, hrtf_name: String) -> bool:
-	return ALManager.set_hrtf(hrtf_name)
+	return VAAudioBackend.set_hrtf(hrtf_name)
 
 static func get_hrtf(_world: Node) -> String:
-	return ALManager.get_hrtf()
+	return VAAudioBackend.get_hrtf()
 
 static func active_hrtf(_world: Node) -> String:
-	return ALManager.get_active_hrtf()
+	return VAAudioBackend.get_active_hrtf()
 
 static func set_hrtf_enabled(_world: Node, value: bool) -> bool:
-	return ALManager.set_hrtf_enabled(value)
+	return VAAudioBackend.set_hrtf_enabled(value)
+
+# Fully recreates the output device, like a device switch that can't reopen in place. The world is unused, but the C# adapter needs it to reach VAAudioBackend
+static func recreate_device(_world: Node) -> bool:
+	return VAAudioBackend.recreate_device()
+
+# How many errors the audio backend has logged since the game started. The world is unused, but the C# adapter needs it to reach VAAudioBackend
+static func backend_error_count(_world: Node) -> int:
+	return VAAudioBackend.get_error_count()
+
+static func backend_name(_world: Node) -> String:
+	return VAAudioBackend.get_backend_name()
+
+static func is_backend_initialised(_world: Node) -> bool:
+	return VAAudioBackend.is_initialized()
+
+# The global mix settings the audio backend is using, keyed by the VAWorld property they come from, e.g. "doppler_scale". The world is unused, but the C# adapter needs it to reach the backend
+static func backend_settings(_world: Node) -> Dictionary:
+	var settings := {}
+	for property in ["master_volume", "distance_model", "doppler_scale", "meters_per_unit", "speed_of_sound", "reverb_only"]:
+		settings[property] = VAAudioBackend.get(property)
+	return settings
+
+# The reverb send level (0-1) of a player's most recent voice after distance attenuation, or -1 when it isn't sending or the backend doesn't report it
+static func reverb_send_level(_world: Node, player: Node) -> float:
+	return VAAudioBackend.get_reverb_send_level(player)

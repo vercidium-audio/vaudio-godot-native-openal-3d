@@ -10,7 +10,7 @@
 		<method name="is_ready_to_play" qualifiers="const">
 			<return type="bool" />
 			<description>
-				Returns [code]true[/code] once this emitter has cast its own rays and the listener has raytraced it, and, if it casts reverb rays and [member affects_grouped_eax] is on, its own reverb is ready. Outside the bounds it doesn't wait for its own reverb, which it can't get there.
+				Returns [code]true[/code] once this emitter has cast its own rays and the listener has raytraced it, and, if it casts reverb rays and [member affects_grouped_reverb] is on, its own reverb is ready. Outside the bounds it doesn't wait for its own reverb, which it can't get there.
 			</description>
 		</method>
 		<method name="is_outside_bounds" qualifiers="const">
@@ -60,8 +60,8 @@
 		<member name="echogram_granularity" type="int" setter="set_echogram_granularity" getter="get_echogram_granularity" default="200">
 			The length, in milliseconds, of each entry in the echogram.
 		</member>
-		<member name="affects_grouped_eax" type="bool" setter="set_affects_grouped_eax" getter="get_affects_grouped_eax" default="false">
-			If [code]true[/code], this emitter's EAX is blended into the world's Grouped EAX. Should be [code]false[/code] for listener emitters.
+		<member name="affects_grouped_reverb" type="bool" setter="set_affects_grouped_reverb" getter="get_affects_grouped_reverb" default="false">
+			If [code]true[/code], this emitter's reverb is blended into the world's Grouped Reverb. Should be [code]false[/code] for listener emitters.
 		</member>
 		<member name="has_relative_reverb" type="bool" setter="set_has_relative_reverb" getter="get_has_relative_reverb" default="false">
 			If [code]true[/code], this emitter is used as a reference point for calculating relative reverb gain and direction. Should be [code]true[/code] for your main listener emitter.
@@ -112,7 +112,7 @@
 			The percentage of ambient permeation energy required for ambience to be at full volume.
 		</member>
 		<member name="clustering_enabled" type="bool" setter="set_clustering_enabled" getter="get_clustering_enabled" default="false">
-			If [code]true[/code], this emitter can share its rays with other nearby emitters that also have clustering enabled. Emitters in a cluster share the same reverb, EAX and ambience results.
+			If [code]true[/code], this emitter can share its rays with other nearby emitters that also have clustering enabled. Emitters in a cluster share the same reverb and ambience results.
 		</member>
 		<member name="clustering_distance" type="float" setter="set_clustering_distance" getter="get_clustering_distance" default="5.0">
 			The maximum distance between this emitter and the centre of a cluster, for it to share that cluster's rays. If two emitters have different distances, the smaller one is used.

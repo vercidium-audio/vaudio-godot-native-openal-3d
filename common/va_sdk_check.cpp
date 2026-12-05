@@ -1,3 +1,5 @@
+// Human-reviewed
+
 #include "va_sdk_check.h"
 
 #ifdef _WIN32
@@ -39,9 +41,9 @@ bool load_vaudio_sdk()
         return false;
 
     if (GetFileAttributesW(sdk_path.c_str()) == INVALID_FILE_ATTRIBUTES)
-        VA_ERROR("vaudionative.dll is missing - the plugin is disabled. Copy vaudionative.dll from the Vercidium Audio SDK's native/production/windows folder (or native/dev/windows, along with vaudio-debug-window.exe and glfw3.dll for the debug window) into ", dir.c_str(), " then restart Godot.");
+        VA_ERROR("vaudionative.dll is missing - the plugin is disabled. Copy vaudionative.dll from the Vercidium Audio SDK's native/dev/windows folder, as well as vaudio-debug-window.exe and glfw3.dll from the debug-window folder, into ", dir.c_str(), " then restart Godot.");
     else
-        VA_ERROR("Failed to load ", sdk_path.c_str(), " (Windows error ", (int64_t)load_error, ") - the plugin is disabled. Make sure it's the 64-bit build from the same Vercidium Audio SDK version as this plugin, then restart Godot.");
+        VA_ERROR("Failed to load ", sdk_path.c_str(), " (Windows error ", (int64_t)load_error, ") - the plugin is disabled. Make sure it's using the 64-bit single-precision build of the Vercidium Audio SDK, then restart Godot.");
 
     return false;
 #else

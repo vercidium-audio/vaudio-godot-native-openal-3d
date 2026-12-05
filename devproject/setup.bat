@@ -3,8 +3,8 @@ setlocal enabledelayedexpansion
 
 rem Links the repo's addon folder into devproject/addons, so build.bat output is picked up live
 
-for %%I in ("%~dp0..\addons\vaudio-godot-native-openal-3d") do set SRC_DIR=%%~fI
-set ADDON_DIR=%~dp0addons\vaudio-godot-native-openal-3d
+for %%I in ("%~dp0..\addons\vaudio-godot-native-3d") do set SRC_DIR=%%~fI
+set ADDON_DIR=%~dp0addons\vaudio-godot-native-3d
 
 if exist "%ADDON_DIR%" (
     for %%A in ("%ADDON_DIR%") do set ADDON_ATTR=%%~aA

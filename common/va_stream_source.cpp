@@ -4,8 +4,10 @@
 
 #include <godot_cpp/core/class_db.hpp>
 
-#include "openal/al_source_handle.h"
+#include "backend/va_audio_backend.h"
 #include "va_engine_util.h"
+
+#include <algorithm>
 
 VAStreamSource::VAStreamSource()
 {
@@ -28,19 +30,18 @@ bool VAStreamSource::open_stream(int format, int frequency)
 {
     close_stream();
 
-    if (!stream_buffer.create((ALenum)format, frequency))
+    if (!va_pcm_is_valid(format))
     {
-        // ALStreamBuffer::create already logged the reason for failure.
+        VA_ERROR_NAMED(format, " is not a supported VAPcmFormat");
         return false;
     }
 
+    stream_format = (VAPcmFormat)format;
+    stream_frequency = frequency;
     stopped_by_bounds = is_silenced_by_bounds();
 
     if (!stopped_by_bounds && !start_sound())
-    {
-        stream_buffer.destroy();
         return false;
-    }
 
     stream_open = true;
     stream_ready = false;
@@ -49,32 +50,74 @@ bool VAStreamSource::open_stream(int format, int frequency)
 
 bool VAStreamSource::start_sound()
 {
-    auto source = std::make_unique<ALSourceHandle>();
+    VAAudioBackend *manager = VAAudioBackend::get_singleton();
 
-    // ALSourceHandle::create already logged the reason for failure.
-    if (!source->create())
+    // The singleton is created when the extension loads, before any node can exist, so this would be a plugin bug
+    if (!manager)
+    {
+        VA_ERROR_NAMED("Failed to open the stream, as the vaudio audio backend doesn't exist");
         return false;
+    }
 
-    source->set_buffer(stream_buffer.get_handle());
-    source->set_gain(get_gain());
-    source->set_pitch(get_pitch());
+    std::unique_ptr<VAStream> new_stream = manager->create_stream(stream_format, stream_frequency);
 
-    configure_source(*source);
+    if (!new_stream)
+    {
+        // The backend already logged the reason for failure
+        return false;
+    }
 
+    VAVoice &voice = *new_stream->get_voice();
+    voice.set_gain(get_gain());
+    voice.set_pitch(get_pitch());
+
+    // Node-specific customisation (e.g. ambient vs relative has different setup)
+    configure_voice(voice);
+
+    // Silence dry output if reverbOnly is enabled
     update_dry_output();
-    apply_filters(*source);
 
-    // The is_ready_to_play() check happens below in push_audio_data()
-    source->play();
-    apply_paused(*source);
+    apply_filters(voice);
+    apply_paused(voice);
 
-    get_sources().push_back(std::move(source));
+    stream = new_stream.get();
+
+    VAPlayerVoice entry;
+    entry.stream = std::move(new_stream);
+    voices.push_back(std::move(entry));
     return true;
+}
+
+void VAStreamSource::stop_sound()
+{
+    for (auto it = voices.begin(); it != voices.end(); ++it)
+    {
+        if (it->stream.get() == stream)
+        {
+            voices.erase(it);
+            break;
+        }
+    }
+
+    stream = nullptr;
+}
+
+void VAStreamSource::clear_voices()
+{
+    stream = nullptr;
+    VAPlayer::clear_voices();
+}
+
+void VAStreamSource::recreate_voices()
+{
+    // A stream silenced by the bounds is restarted by apply_bounds_rules once it's back inside
+    if (stream_open && !stopped_by_bounds && !start_sound())
+        VA_WARN_NAMED("The stream failed to create its sound after the audio device was recreated");
 }
 
 void VAStreamSource::seek(float time)
 {
-    VA_WARN_NAMED("A VAStreamSource can't seek, as it only plays the audio pushed to it");
+    VA_WARN_NAMED("A VAStreamSource can't seek, it only plays the audio streamed to it");
 }
 
 void VAStreamSource::apply_bounds_rules()
@@ -82,12 +125,13 @@ void VAStreamSource::apply_bounds_rules()
     if (!stream_open)
         return;
 
+    // Stop playback when moving out of bounds
     if (is_silenced_by_bounds())
     {
-        if (!has_sound())
+        if (!stream)
             return;
 
-        ALSource::stop();
+        stop_sound();
         stopped_by_bounds = true;
         return;
     }
@@ -95,9 +139,8 @@ void VAStreamSource::apply_bounds_rules()
     if (!stopped_by_bounds)
         return;
 
-    // Audio queued before it left would play late, so it starts from the next push
+    // Resume playback
     stopped_by_bounds = false;
-    stream_buffer.clear();
 
     if (!start_sound())
     {
@@ -119,11 +162,11 @@ void VAStreamSource::push_audio_data(const uint8_t *data, int num_bytes)
         return;
     }
 
-    // Nothing plays it while the bounds have stopped it, and audio queued while paused would play late
-    if (num_bytes == 0 || stopped_by_bounds || get_stream_paused())
+    // Ignore all data received while outside the world bounds or paused
+    if (num_bytes == 0 || stopped_by_bounds || get_stream_paused() || !stream)
         return;
 
-    // Ignore data that arrives before raytracing completed, so the stream never plays unmuffled or without reverb
+    // Ignore data that arrives before raytracing completed
     if (!stream_ready)
     {
         if (!is_ready_to_play())
@@ -132,7 +175,7 @@ void VAStreamSource::push_audio_data(const uint8_t *data, int num_bytes)
         stream_ready = true;
     }
 
-    stream_buffer.enqueue(data, num_bytes);
+    stream->enqueue(data, num_bytes);
 }
 
 void VAStreamSource::close_stream()
@@ -140,8 +183,7 @@ void VAStreamSource::close_stream()
     if (!stream_open)
         return;
 
-    ALSource::stop();
-    stream_buffer.destroy();
+    stop_sound();
     stream_open = false;
     stopped_by_bounds = false;
 }
@@ -149,11 +191,12 @@ void VAStreamSource::close_stream()
 void VAStreamSource::stop()
 {
     close_stream();
-    ALSource::stop();
+    VAPlayer::stop();
 }
 
 void VAStreamSource::_validate_property(PropertyInfo &p_property) const
 {
+    // Hide irrelevant properties
     static const StringName hidden_properties[] = {
         "streams",
         "looping",
@@ -176,20 +219,17 @@ void VAStreamSource::_validate_property(PropertyInfo &p_property) const
 void VAStreamSource::_process(double delta)
 {
     VARaytracedSource::_process(delta);
+
+    // stream is a raw pointer into voices. Stream voices never run out of audio, so they only finish when the backend loses them (e.g. the output device was unplugged), and then VAPlayer::_process frees them, so forget the dangling pointer
+    if (stream && std::none_of(voices.begin(), voices.end(), [this](const VAPlayerVoice &voice) { return voice.stream.get() == stream; }))
+        stream = nullptr;
+
     process_raytracing(delta);
     apply_bounds_rules();
 
-    // Also set stream_ready here in case nothing is pushed this frame. A raytrace_once emitter removes itself from the world later this frame, after which is_ready_to_play() is false and push_audio_data() would drop everything
+    // raytrace_once is still allowed, since a stream that doesn't move (e.g. a radio) can keep its first results. Set stream_ready here in case no audio was pushed this frame. A raytrace_once emitter removes itself from the world later this frame, after which is_ready_to_play() is false and push_audio_data() would drop everything
     if (stream_open && !stream_ready && is_ready_to_play())
     {
         stream_ready = true;
     }
-
-    drain_used_chunks();
-}
-
-void VAStreamSource::drain_used_chunks()
-{
-    // Discard each used chunk's bytes
-    while (stream_buffer.try_get_used_chunk(drained_chunk)) { }
 }
