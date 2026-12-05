@@ -7,6 +7,7 @@
 #include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
+#include "backend/fmod/fmod_library.h"
 #include "backend/va_audio_backend_registry.h"
 
 using namespace godot;
@@ -26,15 +27,14 @@ static String feature_os(const PackedStringArray &features)
     return String();
 }
 
-// The names FMODLibrary loads at runtime
-static String fmod_library_name(const String &os)
+// "x86_64" or "arm64", from the export's feature tags
+static String feature_arch(const PackedStringArray &features)
 {
-    if (os == "windows")
-        return "fmod.dll";
-    if (os == "linux")
-        return "libfmod.so";
-    if (os == "macos")
-        return "libfmod.dylib";
+    for (const char *arch : { "x86_64", "arm64" })
+    {
+        if (features.has(arch))
+            return arch;
+    }
 
     return String();
 }
@@ -58,37 +58,55 @@ static void export_hrtf(VABackendExportPlugin *plugin)
     }
 }
 
-// Looks in the project folder, then audio/vaudio/fmod_library_path (the library or its folder). The library must be the export target's platform and architecture
+// Looks in the project folder, then audio/vaudio/fmod_library_path (the library, its folder, or FMOD's api/core/lib with a subfolder per architecture), skipping libraries built for another architecture. The one found is copied under the first name FMODLibrary loads, which also turns Linux's libfmod.so symlink into the real file
 static void export_fmod(VABackendExportPlugin *plugin, const PackedStringArray &features)
 {
-    String library_name = fmod_library_name(feature_os(features));
+    String os = feature_os(features);
+    String arch = feature_arch(features);
+    PackedStringArray names = FMODLibrary::file_names(os);
 
-    if (library_name.is_empty())
+    if (names.is_empty())
     {
         UtilityFunctions::push_warning("[vaudio] FMOD isn't supported on this export platform (", String(", ").join(features), "), so the exported game will have no audio");
         return;
     }
 
     ProjectSettings *settings = ProjectSettings::get_singleton();
-    PackedStringArray candidates = { settings->globalize_path("res://" + library_name) };
-
-    String setting = settings->get_setting("audio/vaudio/fmod_library_path", "");
-    if (!setting.is_empty())
-    {
-        String path = settings->globalize_path(setting);
-        candidates.push_back(DirAccess::dir_exists_absolute(path) ? path.path_join(library_name) : path);
-    }
+    PackedStringArray candidates = FMODLibrary::folder_paths(settings->globalize_path("res://"), os);
+    candidates.append_array(FMODLibrary::setting_paths(settings->get_setting("audio/vaudio/fmod_library_path", ""), os, arch));
+    PackedStringArray wrong_arch;
 
     for (const String &candidate : candidates)
     {
-        if (FileAccess::file_exists(candidate))
+        if (!FileAccess::file_exists(candidate))
+            continue;
+
+        String library_arch = FMODLibrary::binary_arch(candidate);
+        if (!library_arch.is_empty() && !arch.is_empty() && library_arch != arch)
         {
-            plugin->add_shared_object(candidate, PackedStringArray(), "");
+            wrong_arch.push_back(String(candidate) + String(" (") + library_arch + String(")"));
+            continue;
+        }
+
+        String staged_dir = settings->globalize_path("res://.godot/vaudio/export").path_join(os + "-" + arch);
+        String staged = staged_dir.path_join(names[0]);
+        DirAccess::make_dir_recursive_absolute(staged_dir);
+        Ref<FileAccess> file = FileAccess::open(staged, FileAccess::WRITE);
+
+        if (file.is_null())
+        {
+            UtilityFunctions::push_error("[vaudio] Couldn't write ", staged, ", so the FMOD library isn't in the export");
             return;
         }
+
+        file->store_buffer(FileAccess::get_file_as_bytes(candidate));
+        file->close();
+        plugin->add_shared_object(staged, PackedStringArray(), "");
+        return;
     }
 
-    UtilityFunctions::push_warning("[vaudio] The FMOD library ", library_name, " wasn't found, so it isn't in the export. Copy it from the FMOD Engine (FMOD Studio API) 2.03.x install beside the exported game's executable, or the game will have no audio. Searched: ", String(", ").join(candidates));
+    String skipped = wrong_arch.is_empty() ? String() : String(". Skipped the libraries for another architecture than ") + arch + ": " + String(", ").join(wrong_arch);
+    UtilityFunctions::push_warning("[vaudio] The FMOD library ", names[0], " wasn't found, so it isn't in the export. Copy it from the FMOD Engine (FMOD Studio API) 2.03.x install beside the exported game's executable, or the game will have no audio. Searched: ", String(", ").join(candidates), skipped);
 }
 
 void VABackendExportPlugin::_export_begin(const PackedStringArray &features, bool is_debug, const String &path, uint32_t flags)

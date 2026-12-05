@@ -308,8 +308,13 @@ void VAPlayer::poll_decode_task()
         if (stream_path.is_empty())
             stream_path = "<no resource path, likely a stream created at runtime>";
 
+        // A backend that failed to initialise has already logged why, so sources stay silent without an error each (same as mono)
         if (decode_succeeded)
-            VA_ERROR_NAMED("Failed to upload the decoded stream to the audio backend: ", stream_path);
+        {
+            VAAudioBackend *manager = VAAudioBackend::get_singleton();
+            if (manager && manager->is_initialized())
+                VA_ERROR_NAMED("Failed to upload the decoded stream to the audio backend: ", stream_path);
+        }
         else
             VA_ERROR_NAMED("Failed to decode the stream: ", stream_path);
     }

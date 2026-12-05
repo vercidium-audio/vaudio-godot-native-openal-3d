@@ -299,6 +299,11 @@ VAReverbEffect *VAWorld::get_reverb_effect(::VAEmitter *emitter)
         {
             if (grouped_reverb_index >= (int)grouped_reverb_effects.size())
             {
+                // A backend that failed to initialise creates no effects and has already logged why, so don't warn every frame (mono's effects are just invalid then)
+                VAAudioBackend *manager = VAAudioBackend::get_singleton();
+                if (!manager || !manager->is_initialized())
+                    return listener_reverb_effect.get();
+
                 // Grouped reverb effects are only created once reverb updates with a listener
                 if (!listener || !listener->get_handle())
                     VA_WARN("Emitter has a grouped reverb index of ", grouped_reverb_index, " but the VAWorld has no VAListener, so no reverb presets are available. ", MISSING_LISTENER_HINT);

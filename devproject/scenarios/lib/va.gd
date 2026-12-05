@@ -180,6 +180,14 @@ static func active_hrtf(_world: Node) -> String:
 static func set_hrtf_enabled(_world: Node, value: bool) -> bool:
 	return VAAudioBackend.set_hrtf_enabled(value)
 
+# The backend's output devices, without "System Default". The world is unused, but the C# adapter needs it to reach VAAudioBackend
+static func output_devices(_world: Node) -> PackedStringArray:
+	return VAAudioBackend.get_available_devices()
+
+# "System Default" or empty selects the system default
+static func set_output_device(_world: Node, device_name: String) -> bool:
+	return VAAudioBackend.set_output_device(device_name)
+
 # Fully recreates the output device, like a device switch that can't reopen in place. The world is unused, but the C# adapter needs it to reach VAAudioBackend
 static func recreate_device(_world: Node) -> bool:
 	return VAAudioBackend.recreate_device()
@@ -193,6 +201,10 @@ static func backend_name(_world: Node) -> String:
 
 static func is_backend_initialised(_world: Node) -> bool:
 	return VAAudioBackend.is_initialized()
+
+# The native plugin registers the audio/vaudio/* settings at startup and keeps the unselected backend's hidden, so there's nothing to do
+static func register_project_settings(_world: Node) -> void:
+	pass
 
 # The global mix settings the audio backend is using, keyed by the VAWorld property they come from, e.g. "doppler_scale". The world is unused, but the C# adapter needs it to reach the backend
 static func backend_settings(_world: Node) -> Dictionary:
