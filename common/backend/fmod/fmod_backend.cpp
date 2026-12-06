@@ -203,6 +203,12 @@ void FMODBackend::apply_distance_model(VADistanceModel model)
         voice->apply_rolloff();
 }
 
+void FMODBackend::apply_reference_frequencies()
+{
+    for (FMODVoice *voice : voices)
+        voice->apply_crossovers();
+}
+
 void FMODBackend::apply_meters_per_unit(float value)
 {
     apply_3d_settings();

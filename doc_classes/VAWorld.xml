@@ -134,10 +134,10 @@
 			The atmospheric pressure, in Pascals. Affects air absorption.
 		</member>
 		<member name="reference_frequency_lf" type="float" setter="set_reference_frequency_lf" getter="get_reference_frequency_lf" default="300.0">
-			The low-frequency reference, in Hz. Affects air absorption and reverb.
+			The low-frequency reference, in Hz. Affects air absorption and reverb, and where FMOD splits each sound's muffling EQ (OpenAL's filters are fixed at 250 Hz). Forwarded to the process-wide [VAAudioBackend] singleton; if multiple [VAWorld]s exist, the last one to set this wins.
 		</member>
 		<member name="reference_frequency_hf" type="float" setter="set_reference_frequency_hf" getter="get_reference_frequency_hf" default="4000.0">
-			The high-frequency reference, in Hz. Affects air absorption and reverb.
+			The high-frequency reference, in Hz. Affects air absorption and reverb, and where FMOD splits each sound's muffling EQ (OpenAL's filters are fixed at 5000 Hz). Forwarded to the process-wide [VAAudioBackend] singleton; if multiple [VAWorld]s exist, the last one to set this wins.
 		</member>
 		<member name="emitters_outside_the_world_are_muffled" type="bool" setter="set_emitters_outside_the_world_are_muffled" getter="get_emitters_outside_the_world_are_muffled" default="true">
 			If [code]true[/code], emitters outside the world bounds are fully muffled, and the bounds are final for raytraced sources that don't clamp their position: a non-looping source isn't started outside them, a source that leaves them (or that they move away from) is stopped, and looping sources and open streams play again once they're back inside. See [method VAEmitter.is_silenced_by_bounds].

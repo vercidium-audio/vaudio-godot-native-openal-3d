@@ -300,23 +300,33 @@ void VAWorld::set_pressure(float value)
 
 void VAWorld::set_reference_frequency_lf(float value)
 {
+    reference_frequency_lf = std::max(0.0001f, value);
+
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_reference_frequency_lf(reference_frequency_lf);
+
     if (!world)
         return;
 
     VAResult result = vaWorldSetReferenceFrequencyLF(world, reference_frequency_lf);
 
-    if (result != VA_SUCCESS)
+    if (result != VA_SUCCESS && result != VA_UNCHANGED)
         VA_ERROR_NAMED_RESULT(result, "Failed to set world LF reference frequency (may be <= 0, NaN or Infinity)");
 }
 
 void VAWorld::set_reference_frequency_hf(float value)
 {
+    reference_frequency_hf = std::max(0.0001f, value);
+
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_reference_frequency_hf(reference_frequency_hf);
+
     if (!world)
         return;
 
     VAResult result = vaWorldSetReferenceFrequencyHF(world, reference_frequency_hf);
 
-    if (result != VA_SUCCESS)
+    if (result != VA_SUCCESS && result != VA_UNCHANGED)
         VA_ERROR_NAMED_RESULT(result, "Failed to set world HF reference frequency (may be <= 0, NaN or Infinity)");
 }
 

@@ -209,10 +209,14 @@ static func register_project_settings(_world: Node) -> void:
 # The global mix settings the audio backend is using, keyed by the VAWorld property they come from, e.g. "doppler_scale". The world is unused, but the C# adapter needs it to reach the backend
 static func backend_settings(_world: Node) -> Dictionary:
 	var settings := {}
-	for property in ["master_volume", "distance_model", "doppler_scale", "meters_per_unit", "speed_of_sound", "reverb_only"]:
+	for property in ["master_volume", "distance_model", "doppler_scale", "meters_per_unit", "speed_of_sound", "reverb_only", "reference_frequency_lf", "reference_frequency_hf"]:
 		settings[property] = VAAudioBackend.get(property)
 	return settings
 
 # The reverb send level (0-1) of a player's most recent voice after distance attenuation, or -1 when it isn't sending or the backend doesn't report it
 static func reverb_send_level(_world: Node, player: Node) -> float:
 	return VAAudioBackend.get_reverb_send_level(player)
+
+# The THREE_EQ crossovers of a player's most recent voice: [muffling low, muffling high, send low, send high], -1 for an EQ it doesn't have. Empty when the backend doesn't report them (only FMOD does)
+static func voice_eq_crossovers(_world: Node, player: Node) -> Array:
+	return Array(VAAudioBackend.get_voice_eq_crossovers(player))

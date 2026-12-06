@@ -77,6 +77,7 @@ private:
 protected:
     void apply_master_volume(float volume) override;
     void apply_distance_model(VADistanceModel model) override;
+    void apply_reference_frequencies() override;
     void apply_meters_per_unit(float value) override;
     void apply_speed_of_sound(float value) override;
     void apply_doppler_scale(float scale) override;

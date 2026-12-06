@@ -28,6 +28,13 @@
 				Returns the reverb send level (0-1) of the player node's most recently played sound after distance attenuation, or [code]-1[/code] when it has none or the audio backend doesn't report it (OpenAL doesn't). For tests.
 			</description>
 		</method>
+		<method name="get_voice_eq_crossovers" qualifiers="const">
+			<return type="PackedFloat32Array" />
+			<param index="0" name="player" type="Node" />
+			<description>
+				Returns the EQ crossover frequencies of the player node's most recently played sound: muffling low, muffling high, reverb send low, reverb send high ([code]-1[/code] for an EQ it doesn't have). Empty when it has none or the audio backend doesn't report them (only FMOD does). For tests.
+			</description>
+		</method>
 		<method name="refresh_device_lists">
 			<return type="void" />
 			<description>
@@ -119,6 +126,12 @@
 		</member>
 		<member name="speed_of_sound" type="float" setter="set_speed_of_sound" getter="get_speed_of_sound" default="343.0">
 			The speed of sound, in meters per second, used for the audio backend's Doppler effect calculation. This is separate from [member VAWorld.speed_of_sound], which only affects vaudio's raytracing/acoustics model. Safe to change at any time.
+		</member>
+		<member name="reference_frequency_hf" type="float" setter="set_reference_frequency_hf" getter="get_reference_frequency_hf" default="4000.0">
+			The frequency, in Hz, that vaudio's high-frequency gains describe. FMOD splits each sound's muffling EQ here, while OpenAL's filters are fixed at 5000 Hz. Set by [member VAWorld.reference_frequency_hf]. Safe to change at any time.
+		</member>
+		<member name="reference_frequency_lf" type="float" setter="set_reference_frequency_lf" getter="get_reference_frequency_lf" default="300.0">
+			The frequency, in Hz, that vaudio's low-frequency gains describe. FMOD splits each sound's muffling EQ here, while OpenAL's filters are fixed at 250 Hz. Set by [member VAWorld.reference_frequency_lf]. Safe to change at any time.
 		</member>
 		<member name="reverb_only" type="bool" setter="set_reverb_only" getter="get_reverb_only" default="false">
 			If [code]true[/code], every sound's direct path is silenced so only reverb is audible. A diagnostic toggle for tuning reverb in isolation.

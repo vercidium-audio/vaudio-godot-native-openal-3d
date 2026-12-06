@@ -17,8 +17,8 @@
 using namespace godot;
 
 // The FMOD Engine 2.03 Linux library's SONAME, which libfmod.so links to
-#define VA_FMOD_LINUX_SONAME "libfmod.so.15"
-#define VA_FMOD_LOGGING_LINUX_SONAME "libfmodL.so.15"
+#define VA_FMOD_LINUX_SONAME "libfmod.so.14"
+#define VA_FMOD_LOGGING_LINUX_SONAME "libfmodL.so.14"
 
 // The names another FMOD integration may have loaded it under, the logging build included
 #ifdef _WIN32

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #include <vaudio.h>
@@ -58,6 +59,12 @@ public:
     virtual float get_reverb_send_level() const
     {
         return -1.0f;
+    }
+
+    // The EQ crossovers: muffling low, muffling high, send low, send high (-1 for an EQ the voice doesn't have), or empty when the backend doesn't report them. For tests
+    virtual godot::PackedFloat32Array get_eq_crossovers() const
+    {
+        return godot::PackedFloat32Array();
     }
 };
 

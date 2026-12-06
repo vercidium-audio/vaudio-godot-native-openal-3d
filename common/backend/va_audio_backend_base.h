@@ -94,6 +94,22 @@ public:
 
     void set_doppler_scale(float value);
 
+    // Low-frequency reference (Hz) for air absorption, reverb, material scattering, and muffling (FMOD only)
+    float get_reference_frequency_lf() const
+    {
+        return reference_frequency_lf;
+    }
+
+    void set_reference_frequency_lf(float value);
+
+    // High-frequency reference (Hz) for air absorption, reverb, material scattering, and muffling (FMOD only)
+    float get_reference_frequency_hf() const
+    {
+        return reference_frequency_hf;
+    }
+
+    void set_reference_frequency_hf(float value);
+
     const godot::Vector3 &get_listener_position() const
     {
         return listener_position;
@@ -183,6 +199,12 @@ protected:
     virtual void apply_meters_per_unit(float value) = 0;
     virtual void apply_speed_of_sound(float value) = 0;
     virtual void apply_doppler_scale(float scale) = 0;
+
+    // OpenAL's filters are fixed at 250 / 5000 Hz, so only some backends can follow these
+    virtual void apply_reference_frequencies()
+    {
+    }
+
     virtual void apply_listener_position(const godot::Vector3 &position) = 0;
     virtual void apply_listener_velocity(const godot::Vector3 &velocity) = 0;
     virtual void apply_listener_orientation(const godot::Vector3 &forward, const godot::Vector3 &up) = 0;
@@ -195,6 +217,10 @@ private:
     float meters_per_unit = 1.0f;
     float speed_of_sound = 343.0f;
     float doppler_scale = 1.0f;
+    float reference_frequency_lf = 300.0f;
+    float reference_frequency_hf = 4000.0f;
+
+    void set_reference_frequency(float &field, float value);
 
     godot::Vector3 listener_position;
     godot::Vector3 listener_velocity;

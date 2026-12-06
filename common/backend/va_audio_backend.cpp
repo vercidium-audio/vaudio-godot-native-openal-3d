@@ -69,6 +69,7 @@ void VAAudioBackend::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_error_count"), &VAAudioBackend::get_error_count);
     ClassDB::bind_method(D_METHOD("refresh_device_lists"), &VAAudioBackend::refresh_device_lists);
     ClassDB::bind_method(D_METHOD("get_reverb_send_level", "player"), &VAAudioBackend::get_reverb_send_level);
+    ClassDB::bind_method(D_METHOD("get_voice_eq_crossovers", "player"), &VAAudioBackend::get_voice_eq_crossovers);
 
     ClassDB::bind_method(D_METHOD("get_available_devices"), &VAAudioBackend::get_available_devices);
     ClassDB::bind_method(D_METHOD("get_available_capture_devices"), &VAAudioBackend::get_available_capture_devices);
@@ -105,6 +106,14 @@ void VAAudioBackend::_bind_methods()
     ClassDB::bind_method(D_METHOD("set_reverb_only", "value"), &VAAudioBackend::set_reverb_only);
     ClassDB::bind_method(D_METHOD("get_reverb_only"), &VAAudioBackend::get_reverb_only);
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "reverb_only"), "set_reverb_only", "get_reverb_only");
+
+    ClassDB::bind_method(D_METHOD("set_reference_frequency_lf", "value"), &VAAudioBackend::set_reference_frequency_lf);
+    ClassDB::bind_method(D_METHOD("get_reference_frequency_lf"), &VAAudioBackend::get_reference_frequency_lf);
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "reference_frequency_lf"), "set_reference_frequency_lf", "get_reference_frequency_lf");
+
+    ClassDB::bind_method(D_METHOD("set_reference_frequency_hf", "value"), &VAAudioBackend::set_reference_frequency_hf);
+    ClassDB::bind_method(D_METHOD("get_reference_frequency_hf"), &VAAudioBackend::get_reference_frequency_hf);
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "reference_frequency_hf"), "set_reference_frequency_hf", "get_reference_frequency_hf");
 }
 
 bool VAAudioBackend::initialize()
@@ -199,6 +208,13 @@ float VAAudioBackend::get_reverb_send_level(Node *player) const
     VAPlayer *source = Object::cast_to<VAPlayer>(player);
     VAVoice *voice = source ? source->get_last_voice() : nullptr;
     return voice ? voice->get_reverb_send_level() : -1.0f;
+}
+
+PackedFloat32Array VAAudioBackend::get_voice_eq_crossovers(Node *player) const
+{
+    VAPlayer *source = Object::cast_to<VAPlayer>(player);
+    VAVoice *voice = source ? source->get_last_voice() : nullptr;
+    return voice ? voice->get_eq_crossovers() : PackedFloat32Array();
 }
 
 void VAAudioBackend::refresh_device_lists()
@@ -331,6 +347,28 @@ void VAAudioBackend::set_doppler_scale(float value)
 float VAAudioBackend::get_doppler_scale() const
 {
     return backend ? backend->get_doppler_scale() : 1.0f;
+}
+
+void VAAudioBackend::set_reference_frequency_lf(float value)
+{
+    if (backend)
+        backend->set_reference_frequency_lf(value);
+}
+
+float VAAudioBackend::get_reference_frequency_lf() const
+{
+    return backend ? backend->get_reference_frequency_lf() : 300.0f;
+}
+
+void VAAudioBackend::set_reference_frequency_hf(float value)
+{
+    if (backend)
+        backend->set_reference_frequency_hf(value);
+}
+
+float VAAudioBackend::get_reference_frequency_hf() const
+{
+    return backend ? backend->get_reference_frequency_hf() : 4000.0f;
 }
 
 void VAAudioBackend::set_listener_position(const Vector3 &position)

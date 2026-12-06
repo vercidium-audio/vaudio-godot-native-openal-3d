@@ -78,6 +78,9 @@ private:
 
     void set_eq(FMOD_DSP *dsp, float low, float mid, float high);
 
+    // Splits the EQ's bands at the world's reference frequencies, which the SDK's gainLF and gainHF describe
+    void set_crossovers(FMOD_DSP *dsp);
+
     // The same attenuation the voice's own rolloff curve gives the direct path. A relative voice's distance is from the listener, and an unspatialised one (FMOD's 2D mode) isn't attenuated
     float send_distance_gain() const;
 
@@ -96,6 +99,9 @@ public:
 
     // Also called by the backend when the distance model changes. FMOD ignores the min/max distance with a custom curve
     void apply_rolloff();
+
+    // Called by the backend when the world's reference frequencies change
+    void apply_crossovers();
 
     VAVoiceState get_state() const override;
     bool is_finished() const override;
@@ -132,6 +138,7 @@ public:
     void set_filters(const VALowPass &direct_low_pass, VAReverbEffect *reverb_effect, const VALowPass &send_low_pass) override;
 
     float get_reverb_send_level() const override;
+    godot::PackedFloat32Array get_eq_crossovers() const override;
 
     // Called whenever the gain or effect changes, and every frame by the backend, since the voice's or listener's position may have moved
     void update_send_level();

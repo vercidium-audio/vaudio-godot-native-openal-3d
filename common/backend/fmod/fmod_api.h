@@ -54,6 +54,7 @@
     X(FMOD_Channel_RemoveDSP) \
     X(FMOD_DSP_Release) \
     X(FMOD_DSP_SetParameterFloat) \
+    X(FMOD_DSP_GetParameterFloat) \
     X(FMOD_DSP_SetParameterInt) \
     X(FMOD_DSP_GetParameterInt) \
     X(FMOD_DSP_SetBypass)

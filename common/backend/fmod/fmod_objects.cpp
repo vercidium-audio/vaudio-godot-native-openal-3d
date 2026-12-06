@@ -10,9 +10,9 @@
 
 using namespace godot;
 
-// Matches the EFX reference frequencies the SDK's GainLF and GainHF describe
-static constexpr float LOW_CROSSOVER = 250.0f;
-static constexpr float HIGH_CROSSOVER = 5000.0f;
+// THREE_EQ's crossover range
+static constexpr float MIN_CROSSOVER = 10.0f;
+static constexpr float MAX_CROSSOVER = 22000.0f;
 
 // THREE_EQ's lowest gain
 static constexpr float SILENCE_DECIBELS = -80.0f;
@@ -286,9 +286,48 @@ bool FMODVoice::add_eq(FMOD_DSP *&dsp)
     if (!FMODBackend::check(va_fmod.FMOD_System_CreateDSPByType(backend->get_system(), FMOD_DSP_TYPE_THREE_EQ, &dsp), "System::createDSPByType"))
         return false;
 
-    FMODBackend::check(va_fmod.FMOD_DSP_SetParameterFloat(dsp, FMOD_DSP_THREE_EQ_LOWCROSSOVER, LOW_CROSSOVER), "DSP::setParameterFloat");
-    FMODBackend::check(va_fmod.FMOD_DSP_SetParameterFloat(dsp, FMOD_DSP_THREE_EQ_HIGHCROSSOVER, HIGH_CROSSOVER), "DSP::setParameterFloat");
+    set_crossovers(dsp);
     return add_to_channel(dsp);
+}
+
+void FMODVoice::set_crossovers(FMOD_DSP *dsp)
+{
+    FMODBackend::check(va_fmod.FMOD_DSP_SetParameterFloat(dsp, FMOD_DSP_THREE_EQ_LOWCROSSOVER, std::clamp(backend->get_reference_frequency_lf(), MIN_CROSSOVER, MAX_CROSSOVER)), "DSP::setParameterFloat");
+    FMODBackend::check(va_fmod.FMOD_DSP_SetParameterFloat(dsp, FMOD_DSP_THREE_EQ_HIGHCROSSOVER, std::clamp(backend->get_reference_frequency_hf(), MIN_CROSSOVER, MAX_CROSSOVER)), "DSP::setParameterFloat");
+}
+
+void FMODVoice::apply_crossovers()
+{
+    if (!backend->is_initialised())
+        return;
+
+    if (eq)
+        set_crossovers(eq);
+
+    if (send_eq)
+        set_crossovers(send_eq);
+}
+
+PackedFloat32Array FMODVoice::get_eq_crossovers() const
+{
+    PackedFloat32Array crossovers;
+
+    for (FMOD_DSP *dsp : {eq, send_eq})
+    {
+        float low = -1.0f;
+        float high = -1.0f;
+
+        if (dsp && backend->is_initialised())
+        {
+            FMODBackend::check(va_fmod.FMOD_DSP_GetParameterFloat(dsp, FMOD_DSP_THREE_EQ_LOWCROSSOVER, &low, nullptr, 0), "DSP::getParameterFloat");
+            FMODBackend::check(va_fmod.FMOD_DSP_GetParameterFloat(dsp, FMOD_DSP_THREE_EQ_HIGHCROSSOVER, &high, nullptr, 0), "DSP::getParameterFloat");
+        }
+
+        crossovers.push_back(low);
+        crossovers.push_back(high);
+    }
+
+    return crossovers;
 }
 
 bool FMODVoice::add_to_channel(FMOD_DSP *&dsp)
@@ -539,7 +578,7 @@ void FMODReverbEffect::set_params(const VAReverb &reverb, float gain, const Vect
     set_reverb_param(FMOD_DSP_SFXREVERB_LOWSHELFFREQUENCY, std::clamp(reverb.lfReference, 20.0f, 1000.0f));
     set_reverb_param(FMOD_DSP_SFXREVERB_LOWSHELFGAIN, std::clamp(reverb.lowShelfGain, -36.0f, 12.0f));
     set_reverb_param(FMOD_DSP_SFXREVERB_HIGHCUT, std::clamp(reverb.highCut, 20.0f, 20000.0f));
-    set_reverb_param(FMOD_DSP_SFXREVERB_EARLYLATEMIX, std::clamp(reverb.earlyLateMix, 0.0f, 100.0f));
+    set_reverb_param(FMOD_DSP_SFXREVERB_EARLYLATEMIX, std::clamp(reverb.earlyLateMix * 100.0f, 0.0f, 100.0f));
 
     // GainLF/GainHF also carry the reverb's overall level in OpenAL (band share x energy scale), which HighCut/LowShelfGain don't, so apply the louder one here
     float band_gain = std::max(std::max(reverb.gainLF, reverb.gainHF), 0.0001f);

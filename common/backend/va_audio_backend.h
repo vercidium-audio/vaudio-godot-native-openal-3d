@@ -99,6 +99,9 @@ public:
     // The reverb send level (0-1) of a player node's most recent voice, or -1 when it has none or the backend doesn't report it. For tests
     float get_reverb_send_level(Node *player) const;
 
+    // The EQ crossovers of a player node's most recent voice: muffling low, muffling high, send low, send high (-1 for an EQ it doesn't have), or empty when the backend doesn't report them. For tests
+    PackedFloat32Array get_voice_eq_crossovers(Node *player) const;
+
     int64_t get_error_count() const
     {
         return VAAudioBackendBase::get_error_count();
@@ -144,6 +147,12 @@ public:
 
     void set_doppler_scale(float value);
     float get_doppler_scale() const;
+
+    void set_reference_frequency_lf(float value);
+    float get_reference_frequency_lf() const;
+
+    void set_reference_frequency_hf(float value);
+    float get_reference_frequency_hf() const;
 
     // Node logic rather than a backend setting: sources silence their own direct path
     void set_reverb_only(bool value)

@@ -69,6 +69,29 @@ void VAAudioBackendBase::set_doppler_scale(float value)
         apply_doppler_scale(value);
 }
 
+void VAAudioBackendBase::set_reference_frequency_lf(float value)
+{
+    set_reference_frequency(reference_frequency_lf, value);
+}
+
+void VAAudioBackendBase::set_reference_frequency_hf(float value)
+{
+    set_reference_frequency(reference_frequency_hf, value);
+}
+
+void VAAudioBackendBase::set_reference_frequency(float &field, float value)
+{
+    value = std::max(0.0001f, value);
+
+    if (value == field)
+        return;
+
+    field = value;
+
+    if (is_initialised())
+        apply_reference_frequencies();
+}
+
 void VAAudioBackendBase::set_listener_position(const Vector3 &position)
 {
     if (position == listener_position)
@@ -110,6 +133,7 @@ void VAAudioBackendBase::apply_all_settings()
     apply_meters_per_unit(meters_per_unit);
     apply_speed_of_sound(speed_of_sound);
     apply_doppler_scale(doppler_scale);
+    apply_reference_frequencies();
     apply_listener_position(listener_position);
     apply_listener_velocity(listener_velocity);
     apply_listener_orientation(listener_forward, listener_up);
