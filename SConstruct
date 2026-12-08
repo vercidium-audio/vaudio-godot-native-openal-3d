@@ -17,7 +17,7 @@ env.Append(CPPPATH=["src/", "common/", "thirdparty/vaudio/include/", "thirdparty
 obj_dir = "obj/" + env["platform"] + "-" + env["arch"] + "/" + env["target"]
 VariantDir(obj_dir + "/src", "src", duplicate=0)
 VariantDir(obj_dir + "/common", "common", duplicate=0)
-sources = Glob(obj_dir + "/src/*.cpp") + Glob(obj_dir + "/src/openal/*.cpp") + Glob(obj_dir + "/common/*.cpp") + Glob(obj_dir + "/common/openal/*.cpp")
+sources = Glob(obj_dir + "/src/*.cpp") + Glob(obj_dir + "/common/*.cpp") + Glob(obj_dir + "/common/backend/*.cpp") + Glob(obj_dir + "/common/backend/openal/*.cpp") + Glob(obj_dir + "/common/backend/fmod/*.cpp")
 
 if env["target"] in ["editor", "template_debug"]:
     doc_data = env.GodotCPPDocData(obj_dir + "/gen/doc_data.gen.cpp", source=Glob("doc_classes/*.xml"))
@@ -41,7 +41,7 @@ elif platform == "macos":
     debug_window_files = ["vaudio-debug-window", "libglfw.3.dylib"]
 else:
     raise SCons.Errors.UserError(
-        "vaudio-godot-native-openal-3d only supports the 'windows', 'linux' and 'macos' platforms."
+        "vaudio-godot-native-3d only supports the 'windows', 'linux' and 'macos' platforms."
     )
 
 # Every platform + arch gets its own folder, named like the vaudio SDK package's folders (windows, windows-arm64, linux, linux-arm64, mac), since the x64 and arm64 libraries share file names
@@ -52,11 +52,11 @@ elif arch == "x86_64":
 elif arch == "arm64":
     folder = platform + "-arm64"
 else:
-    raise SCons.Errors.UserError("vaudio-godot-native-openal-3d only supports x86_64 and arm64 on " + platform + ", not " + arch + ".")
+    raise SCons.Errors.UserError("vaudio-godot-native-3d only supports x86_64 and arm64 on " + platform + ", not " + arch + ".")
 
 vaudio_libdir = "thirdparty/vaudio/lib/" + folder + "/"
 openal_libdir = "thirdparty/openal/lib/" + folder + "/"
-bin_dir = "addons/vaudio-godot-native-openal-3d/bin/" + folder + "/"
+bin_dir = "addons/vaudio-godot-native-3d/bin/" + folder + "/"
 
 env.Append(LIBPATH=[vaudio_libdir])
 env.Append(LIBS=["vaudionative"])
@@ -78,7 +78,7 @@ library = env.SharedLibrary(
 def copy_beside_library(src_dir, name):
     env.Depends(library, env.Command(bin_dir + name, src_dir + name, Copy("$TARGET", "$SOURCE")))
 
-# vaudionative and OpenAL Soft are loaded from beside the plugin binary (delay-load / $ORIGIN / @loader_path for vaudionative, LoadLibrary / dlopen for OpenAL - see src/openal/al_manager.cpp)
+# vaudionative and OpenAL Soft are loaded from beside the plugin binary (delay-load / $ORIGIN / @loader_path for vaudionative, LoadLibrary / dlopen for OpenAL - see common/backend/openal/openal_backend.cpp)
 copy_beside_library(vaudio_libdir, vaudio_runtime_lib)
 copy_beside_library(openal_libdir, openal_runtime_lib)
 

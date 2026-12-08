@@ -1,6 +1,8 @@
+// AI-created
+
 #pragma once
 
-#include "al_source3d.h"
+#include "va_player3d.h"
 
 extern "C"
 {
@@ -15,9 +17,9 @@ class VAWorld;
 class VAEmitter;
 }
 
-class VARaytracedSource : public ALSource3D
+class VARaytracedSource : public VAPlayer3D
 {
-    GDCLASS(VARaytracedSource, ALSource3D);
+    GDCLASS(VARaytracedSource, VAPlayer3D);
 
 private:
     va_godot::VAWorld *va_world = nullptr;
@@ -33,7 +35,7 @@ private:
     float max_volume = 1.0f;
     int max_echogram_time = 5000;
     int echogram_granularity = 100;
-    bool affects_grouped_eax = true;
+    bool affects_grouped_reverb = true;
     bool keep_reverb_tail_alive = true;
     bool use_listener_reverb = false;
 
@@ -102,7 +104,7 @@ public:
     // See VAEmitter::is_silenced_by_bounds
     bool is_silenced_by_bounds() const;
 
-    int get_grouped_eax_index() const;
+    int get_grouped_reverb_index() const;
 
     va_godot::VAEmitter *get_emitter() const
     {
@@ -130,8 +132,8 @@ public:
     void set_max_echogram_time(int value);
     int get_echogram_granularity() const;
     void set_echogram_granularity(int value);
-    bool get_affects_grouped_eax() const;
-    void set_affects_grouped_eax(bool value);
+    bool get_affects_grouped_reverb() const;
+    void set_affects_grouped_reverb(bool value);
     bool get_keep_reverb_tail_alive() const;
     void set_keep_reverb_tail_alive(bool value);
     bool get_use_listener_reverb() const;

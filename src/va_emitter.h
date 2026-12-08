@@ -1,3 +1,5 @@
+// AI-created
+
 #pragma once
 
 #include <godot_cpp/classes/node3d.hpp>
@@ -11,8 +13,7 @@ extern "C"
 
 using namespace godot;
 
-class ALFilter;
-class ALReverbEffect;
+class VAReverbEffect;
 
 namespace va_godot
 {
@@ -47,7 +48,7 @@ private:
     float max_volume = 1.0f;
     int max_echogram_time = 5000;
     int echogram_granularity = 100;
-    bool affects_grouped_eax = false;
+    bool affects_grouped_reverb = false;
     bool keep_reverb_tail_alive = true;
     bool has_relative_reverb = false;
     float relative_reverb_inner_threshold = 0.6f;
@@ -86,8 +87,13 @@ private:
     bool raytrace_once = false;
     bool raytrace_once_removed = false;
 
-    // The listener has raytraced it and, if wait_for_own_eax, it has cast its own reverb rays for grouped EAX
-    bool has_listener_results(bool wait_for_own_eax) const;
+    bool warned_no_listener_reverb = false;
+
+    // The listener has raytraced it and, if wait_for_own_reverb, it has cast its own reverb rays for grouped reverb
+    bool has_listener_results(bool wait_for_own_reverb) const;
+
+    // Sent to the listener's reverb effect (see VAWorld::get_reverb_effect), which has no reverb yet
+    bool is_waiting_for_listener_reverb() const;
 
     bool random_trail_color = false;
     Color trail_color = Color(1.0f, 1.0f, 1.0f, 25.0f / 255.0f);
@@ -96,9 +102,7 @@ private:
     Color permeation_color = Color(255.0f / 255.0f, 127.0f / 255.0f, 42.0f / 255.0f, 51.0f / 255.0f);
     Color ambient_permeation_color = Color(255.0f / 255.0f, 204.0f / 255.0f, 0.0f / 255.0f, 51.0f / 255.0f);
 
-    ALFilter *filter = nullptr;
-
-    // Absolute gains, as ALFilter stores HF relative to LF
+    // Absolute gains
     float muffling_gain_lf = 1.0f;
     float muffling_gain_hf = 1.0f;
 
@@ -106,7 +110,7 @@ private:
     float ambient_filter_gain_hf = 1.0f;
     bool ambient_filter_ready = false;
 
-    ALReverbEffect *effect = nullptr;
+    VAReverbEffect *reverb_effect = nullptr;
 
     VAVisualisation *visualisation = nullptr;
 
@@ -180,7 +184,7 @@ public:
     }
 
     // True once this emitter has cast its own rays and the listener has raytraced it. Sources don't play until this is true
-    // Inside the bounds it also waits for its own grouped EAX, which doesn't exist outside them
+    // Inside the bounds it also waits for its own grouped reverb, and with use_listener_reverb for the listener's first reverb, neither of which exist outside them
     bool is_ready_to_play() const;
 
     // is_ready_to_play, but always waiting for its own reverb rays. raytrace_once waits for this, so a sound started outside the bounds still gets reverb once inside
@@ -189,19 +193,19 @@ public:
     // Unclamped and outside the VAWorld's bounds, so the SDK doesn't raytrace it and it has no reverb
     bool is_outside_bounds() const;
 
-    // Casts reverb rays but has no EAX yet
-    bool is_waiting_for_eax() const;
+    // Casts reverb rays but has no reverb yet
+    bool is_waiting_for_reverb() const;
 
     // Outside the bounds while emitters_outside_the_world_are_muffled is on. Sources don't start or stop while this is true
     bool is_silenced_by_bounds() const;
 
-    int get_grouped_eax_index() const;
+    int get_grouped_reverb_index() const;
 
     Vector3 get_va_position() const;
 
     bool get_within_world_bounds() const;
 
-    Dictionary get_eax_debug_info() const;
+    Dictionary get_reverb_debug_info() const;
 
     void add_target(VAEmitter *target);
     bool has_raytraced_target(VAEmitter *target) const;
@@ -233,14 +237,9 @@ public:
         return muffling_gain_hf;
     }
 
-    ALFilter *get_filter() const
+    VAReverbEffect *get_reverb_effect() const
     {
-        return filter;
-    }
-
-    ALReverbEffect *get_effect() const
-    {
-        return effect;
+        return reverb_effect;
     }
 
     VAVisualisation *get_visualisation() const
@@ -273,8 +272,8 @@ public:
     void set_max_echogram_time(int value);
     int get_echogram_granularity() const;
     void set_echogram_granularity(int value);
-    bool get_affects_grouped_eax() const;
-    void set_affects_grouped_eax(bool value);
+    bool get_affects_grouped_reverb() const;
+    void set_affects_grouped_reverb(bool value);
     bool get_keep_reverb_tail_alive() const;
     void set_keep_reverb_tail_alive(bool value);
     bool get_has_relative_reverb() const;

@@ -8,7 +8,7 @@
 #define IS_EDITOR_HINT() (godot::Engine::get_singleton()->is_editor_hint())
 
 // Plugin-wide log tag
-#define VA_LOG_TAG "[vaudio-godot-native-openal] "
+#define VA_LOG_TAG "[vaudio-godot-native] "
 
 // Logging macros. Args are forwarded as-is
 #define VA_LOG(...) (godot::UtilityFunctions::print(VA_LOG_TAG, __VA_ARGS__))

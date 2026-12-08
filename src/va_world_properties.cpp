@@ -1,4 +1,6 @@
-#include "openal/al_manager.h"
+// AI-created
+
+#include "backend/va_audio_backend.h"
 #include "va_conversions.h"
 #include "va_emitter.h"
 #include "va_engine_util.h"
@@ -180,17 +182,17 @@ void VAWorld::set_collision_layers(uint32_t value)
     rebuild_primitives();
 }
 
-void VAWorld::set_maximum_grouped_eax_count(int value)
+void VAWorld::set_maximum_grouped_reverb_count(int value)
 {
-    maximum_grouped_eax_count = std::max(0, value);
+    maximum_grouped_reverb_count = std::max(0, value);
 
     if (!world)
         return;
 
-    VAResult result = vaWorldSetMaximumGroupedEAXCount(world, maximum_grouped_eax_count);
+    VAResult result = vaWorldSetMaximumGroupedReverbCount(world, maximum_grouped_reverb_count);
 
     if (result != VA_SUCCESS)
-        VA_ERROR_NAMED_RESULT(result, "Failed to set world maximum grouped EAX count (may be < 1)");
+        VA_ERROR_NAMED_RESULT(result, "Failed to set world maximum grouped reverb count (may be < 1)");
 }
 
 void VAWorld::set_meters_per_unit(float value)
@@ -205,8 +207,8 @@ void VAWorld::set_meters_per_unit(float value)
             VA_ERROR_NAMED_RESULT(result, "Failed to set world meters per unit (may be <= 0, NaN or Infinity)");
     }
 
-    if (ALManager::get_singleton())
-        ALManager::get_singleton()->set_meters_per_unit(meters_per_unit);
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_meters_per_unit(meters_per_unit);
 }
 
 void VAWorld::set_speed_of_sound(float value)
@@ -221,32 +223,40 @@ void VAWorld::set_speed_of_sound(float value)
             VA_ERROR_NAMED_RESULT(result, "Failed to set world speed of sound (may be <= 0, NaN or Infinity)");
     }
 
-    if (ALManager::get_singleton())
-        ALManager::get_singleton()->set_speed_of_sound(speed_of_sound);
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_speed_of_sound(speed_of_sound);
 }
 
 void VAWorld::set_master_volume(float value)
 {
     master_volume = value;
 
-    if (ALManager::get_singleton())
-        ALManager::get_singleton()->set_master_volume(master_volume);
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_master_volume(master_volume);
 }
 
 void VAWorld::set_distance_model(int value)
 {
     distance_model = value;
 
-    if (ALManager::get_singleton())
-        ALManager::get_singleton()->set_distance_model(static_cast<ALenum>(distance_model));
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_distance_model(distance_model);
+}
+
+void VAWorld::set_doppler_scale(float value)
+{
+    doppler_scale = std::max(0.0f, value);
+
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_doppler_scale(doppler_scale);
 }
 
 void VAWorld::set_reverb_only(bool value)
 {
     reverb_only = value;
 
-    if (ALManager::get_singleton())
-        ALManager::get_singleton()->set_reverb_only(reverb_only);
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_reverb_only(reverb_only);
 }
 
 void VAWorld::set_humidity(float value)
@@ -290,23 +300,33 @@ void VAWorld::set_pressure(float value)
 
 void VAWorld::set_reference_frequency_lf(float value)
 {
+    reference_frequency_lf = std::max(0.0001f, value);
+
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_reference_frequency_lf(reference_frequency_lf);
+
     if (!world)
         return;
 
     VAResult result = vaWorldSetReferenceFrequencyLF(world, reference_frequency_lf);
 
-    if (result != VA_SUCCESS)
+    if (result != VA_SUCCESS && result != VA_UNCHANGED)
         VA_ERROR_NAMED_RESULT(result, "Failed to set world LF reference frequency (may be <= 0, NaN or Infinity)");
 }
 
 void VAWorld::set_reference_frequency_hf(float value)
 {
+    reference_frequency_hf = std::max(0.0001f, value);
+
+    if (VAAudioBackend::get_singleton())
+        VAAudioBackend::get_singleton()->set_reference_frequency_hf(reference_frequency_hf);
+
     if (!world)
         return;
 
     VAResult result = vaWorldSetReferenceFrequencyHF(world, reference_frequency_hf);
 
-    if (result != VA_SUCCESS)
+    if (result != VA_SUCCESS && result != VA_UNCHANGED)
         VA_ERROR_NAMED_RESULT(result, "Failed to set world HF reference frequency (may be <= 0, NaN or Infinity)");
 }
 
@@ -383,24 +403,24 @@ double VAWorld::get_analysis_time() const
     return vaWorldGetAnalysisTime(world);
 }
 
-int VAWorld::get_grouped_eax_count() const
+int VAWorld::get_grouped_reverb_count() const
 {
-    return vaWorldGetGroupedEAXCount(world);
+    return vaWorldGetGroupedReverbCount(world);
 }
 
-float VAWorld::get_grouped_eax_gain_lf(int index) const
+float VAWorld::get_grouped_reverb_gain_lf(int index) const
 {
-    return vaWorldGetGroupedEAX(world)[index]->gainLF;
+    return vaWorldGetGroupedReverb(world)[index]->gainLF;
 }
 
-float VAWorld::get_grouped_eax_gain_hf(int index) const
+float VAWorld::get_grouped_reverb_gain_hf(int index) const
 {
-    return vaWorldGetGroupedEAX(world)[index]->gainHF;
+    return vaWorldGetGroupedReverb(world)[index]->gainHF;
 }
 
-float VAWorld::get_grouped_eax_decay_time(int index) const
+float VAWorld::get_grouped_reverb_decay_time(int index) const
 {
-    return vaWorldGetGroupedEAX(world)[index]->decayTime;
+    return vaWorldGetGroupedReverb(world)[index]->decayTime;
 }
 
 bool VAWorld::export_to_file(const String &file_path)

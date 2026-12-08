@@ -1,7 +1,10 @@
+// AI-created
+
 #include "va_world.h"
 
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 
+#include "backend/va_audio_backend.h"
 #include "va_conversions.h"
 #include "va_custom_material.h"
 #include "va_emitter.h"
@@ -18,6 +21,8 @@ static constexpr int FirstCustomMaterialId = 1000;
 
 VAWorld::~VAWorld()
 {
+    VAAudioBackend::remove_device_listener(this);
+
     if (world)
     {
         // Will block the main thread if the user hasn't set pendingShutdown=true first.
@@ -37,6 +42,24 @@ VAWorld::~VAWorld()
     }
 }
 
+void VAWorld::release_effects()
+{
+    if (listener_reverb_effect)
+        listener_reverb_effect->release();
+
+    for (GroupedReverbEffect &grouped : grouped_reverb_effects)
+        grouped.effect->release();
+}
+
+void VAWorld::recreate_effects()
+{
+    if (listener_reverb_effect)
+        listener_reverb_effect->recreate();
+
+    for (GroupedReverbEffect &grouped : grouped_reverb_effects)
+        grouped.effect->recreate();
+}
+
 bool VAWorld::register_custom_material(va_godot::VACustomMaterial *material)
 {
     // Get the lowest id not already claimed by other custom materials.
@@ -47,7 +70,7 @@ bool VAWorld::register_custom_material(va_godot::VACustomMaterial *material)
             type = kvp.first + 1;
 
     material->set_material_type(type);
-    custom_materials[type] = material->get_material_name();
+    custom_materials[type] = material->get_name();
     return true;
 }
 
@@ -203,68 +226,102 @@ void VAWorld::on_reverb_updated_trampoline(::VAWorld *world)
     }
 }
 
-VAEAXReverbParams CopyReverbParams(const VAEAXReverb *eax)
+void VAWorld::on_reverb_updated()
 {
-    VAEAXReverbParams params;
-    params.density = 0.5f; // hardcoded per openal-soft issue #1229 (static when updated live), matching VAWorldReverb.cs's CopyReverb
-    params.diffusion = eax->diffusion;
-    params.gain = 1.0f; // gainLF and gainHF control the actual gain
-    params.gainHF = eax->gainHF;
-    params.gainLF = eax->gainLF;
-    params.decayTime = eax->decayTime;
-    params.decayHFRatio = eax->decayHFRatio;
-    params.decayLFRatio = eax->decayLFRatio;
-    params.reflectionsGain = eax->reflectionsGain;
-    params.reflectionsDelay = eax->reflectionsDelay;
-    params.lateReverbGain = eax->lateReverbGain;
-    params.lateReverbDelay = eax->lateReverbDelay;
-    params.echoTime = eax->echoTime;
-    params.echoDepth = eax->echoDepth;
-    params.modulationTime = eax->modulationTime;
-    params.modulationDepth = eax->modulationDepth;
-    params.airAbsorptionGainHF = eax->airAbsorptionGainHF;
-    params.hfReference = eax->hfReference;
-    params.lfReference = eax->lfReference;
-    params.roomRolloffFactor = eax->roomRolloffFactor;
-    params.decayHFLimit = eax->decayHFLimit;
+    if (!listener || !listener->get_handle())
+    {
+        // Don't warn during teardown - a reverb update can still be in flight after the listener node has unregistered but before this VAWorld node is destroyed.
+        if (!warned_missing_listener && !is_shutting_down)
+        {
+            VA_WARN_NAMED("Has no VAListener node, so reverb cannot be updated. ", MISSING_LISTENER_HINT);
+            warned_missing_listener = true;
+        }
 
-    return params;
+        return;
+    }
+
+    VAReverb *reverb = vaEmitterGetReverb(listener->get_handle());
+
+    if (reverb && listener_reverb_effect)
+        listener_reverb_effect->set_params(*reverb, 1.0f, Vector3(), Vector3());
+
+    VAAudioBackend *manager = VAAudioBackend::get_singleton();
+    int grouped_reverb_count = vaWorldGetGroupedReverbCount(world);
+    const VAReverb **grouped_reverb = vaWorldGetGroupedReverb(world);
+
+    for (int i = 0; i < grouped_reverb_count; i++)
+    {
+        if ((int)grouped_reverb_effects.size() <= i)
+        {
+            std::unique_ptr<VAReverbEffect> new_effect = manager ? manager->create_reverb_effect() : nullptr;
+
+            if (!new_effect)
+                break;
+
+            GroupedReverbEffect grouped;
+            grouped.effect = std::move(new_effect);
+            grouped_reverb_effects.push_back(std::move(grouped));
+        }
+
+        GroupedReverbEffect &grouped = grouped_reverb_effects[i];
+
+        // A grouped zone the listener hasn't raytraced yet keeps its last gain and pan - vaReverbGetRelative* return NULL for "no entry yet"
+        float gainLF = 0.0f;
+        float gainHF = 0.0f;
+
+        bool success = vaReverbGetRelativeGains(grouped_reverb[i], listener->get_handle(), &gainLF, &gainHF);
+        VAVector *relative_direction = vaReverbGetRelativeDirection(grouped_reverb[i], listener->get_handle());
+
+        if (success)
+            grouped.gain = std::clamp((gainLF + gainHF) / 2, 0.0f, 1.0f);
+
+        if (relative_direction)
+            grouped.pan = get_grouped_reverb_pan(*relative_direction);
+
+        // TODO - separate pan for late reverb and reflections
+        grouped.effect->set_params(*grouped_reverb[i], grouped.gain, grouped.pan, grouped.pan);
+    }
 }
 
-ALReverbEffect *VAWorld::get_reverb_effect(::VAEmitter *emitter)
+VAReverbEffect *VAWorld::get_reverb_effect(::VAEmitter *emitter)
 {
     VAEmitter *self = emitter ? static_cast<VAEmitter *>(vaEmitterGetUserData(emitter)) : nullptr;
 
-    // Not raytraced outside the bounds, so any grouped EAX it has is stale, and the listener's reverb doesn't describe where it is either
+    // Not raytraced outside the bounds, so any grouped reverb it has is stale, and the listener's reverb doesn't describe where it is either
     if (self && self->is_outside_bounds())
         return nullptr;
 
-    if (emitter && vaEmitterGetAffectsGroupedEAX(emitter))
+    if (emitter && vaEmitterGetAffectsGroupedReverb(emitter))
     {
-        int grouped_eax_index = vaEmitterGetGroupedEAXIndex(emitter);
+        int grouped_reverb_index = vaEmitterGetGroupedReverbIndex(emitter);
 
-        if (grouped_eax_index >= 0)
+        if (grouped_reverb_index >= 0)
         {
-            if (grouped_eax_index >= (int)grouped_reverb_effects.size())
+            if (grouped_reverb_index >= (int)grouped_reverb_effects.size())
             {
+                // A backend that failed to initialise creates no effects and has already logged why, so don't warn every frame (mono's effects are just invalid then)
+                VAAudioBackend *manager = VAAudioBackend::get_singleton();
+                if (!manager || !manager->is_initialized())
+                    return listener_reverb_effect.get();
+
                 // Grouped reverb effects are only created once reverb updates with a listener
                 if (!listener || !listener->get_handle())
-                    VA_WARN("Emitter has a grouped EAX index of ", grouped_eax_index, " but the VAWorld has no VAListener, so no EAX presets are available. ", MISSING_LISTENER_HINT);
+                    VA_WARN("Emitter has a grouped reverb index of ", grouped_reverb_index, " but the VAWorld has no VAListener, so no reverb presets are available. ", MISSING_LISTENER_HINT);
                 else
                     VA_WARN(
-                        "Emitter has a grouped EAX index of ", grouped_eax_index,
-                        " but only ", (int)grouped_reverb_effects.size(), " EAX presets are available. Increase the 'Maximum Grouped EAX Count' setting on the VAWorld node.");
-                return &listener_reverb_effect;
+                        "Emitter has a grouped reverb index of ", grouped_reverb_index,
+                        " but only ", (int)grouped_reverb_effects.size(), " reverb presets are available. Increase the 'Maximum Grouped Reverb Count' setting on the VAWorld node.");
+                return listener_reverb_effect.get();
             }
 
-            return grouped_reverb_effects[grouped_eax_index].get();
+            return grouped_reverb_effects[grouped_reverb_index].effect.get();
         }
     }
 
     if (self && !self->get_use_listener_reverb())
         return nullptr;
 
-    return &listener_reverb_effect;
+    return listener_reverb_effect.get();
 }
 
 bool VAWorld::is_listener_reverb_ready() const
@@ -272,7 +329,16 @@ bool VAWorld::is_listener_reverb_ready() const
     if (!listener || !listener->get_handle())
         return false;
 
-    return !listener_reverb_effect.is_valid() || !listener->is_waiting_for_eax() || listener->is_outside_bounds();
+    return !listener_reverb_effect || !listener_reverb_effect->is_valid() || !listener->is_waiting_for_reverb() || listener->is_outside_bounds();
+}
+
+void VAWorld::warn_if_listener_casts_no_reverb_rays(const Node *source, bool &warned) const
+{
+    if (warned || !listener || !listener->get_handle() || vaEmitterGetReverbEnabled(listener->get_handle()))
+        return;
+
+    warned = true;
+    VA_WARN(source->get_name(), ": The listener '", listener->get_name(), "' casts no reverb rays, so this source plays without the listener's reverb. Set the listener's reverb ray and bounce counts above 0.");
 }
 
 } // namespace va_godot
