@@ -608,9 +608,12 @@ Dictionary VAEmitter::get_reverb_debug_info() const
 
     info["outside_percent"] = reverb->outsidePercent;
     info["returned_percent"] = reverb->returnedPercent;
+    info["material_absorption"] = reverb->materialAbsorption;
     info["material_absorption_lf"] = reverb->materialAbsorptionLF;
     info["material_absorption_hf"] = reverb->materialAbsorptionHF;
     info["material_roughness"] = reverb->materialRoughness;
+    info["decay_time_lf"] = reverb->decayTimeLF;
+    info["decay_time_hf"] = reverb->decayTimeHF;
     info["reflections_delay"] = reverb->reflectionsDelay;
     info["density"] = reverb->density;
     info["diffusion"] = reverb->diffusion;
